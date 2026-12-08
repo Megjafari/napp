@@ -12,3 +12,4 @@ dist/
 .vs/
 .vscode/
 .DS_Store
+!.env.example

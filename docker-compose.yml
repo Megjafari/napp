@@ -1,7 +1,27 @@
 services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: napp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: napp
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U napp -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build: ./backend
     restart: unless-stopped
+    environment:
+      ConnectionStrings__Default: Host=db;Database=napp;Username=napp;Password=${POSTGRES_PASSWORD:?}
+    depends_on:
+      db:
+        condition: service_healthy
     expose:
       - "8080"
 
@@ -12,3 +32,6 @@ services:
       - api
     expose:
       - "8080"
+
+volumes:
+  db-data:
