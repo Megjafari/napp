@@ -21,6 +21,7 @@ services:
       ConnectionStrings__Default: Host=db;Database=napp;Username=napp;Password=${POSTGRES_PASSWORD:?}
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       Telegram__ChatId: ${TELEGRAM_CHAT_ID:-}
+      Telegram__AppUrl: ${APP_URL:-}
       Ai__BaseUrl: ${AI_BASE_URL:-}
     depends_on:
       db:

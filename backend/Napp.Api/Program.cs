@@ -16,9 +16,11 @@ builder.Services.AddScoped<JobImporter>();
 builder.Services.AddScoped<JobMatcher>();
 builder.Services.AddScoped<TelegramNotifier>();
 builder.Services.AddScoped<TelegramBot>();
+builder.Services.AddScoped<LetterWriter>();
 builder.Services.AddSingleton<SearchSchedule>();
 builder.Services.AddHostedService<JobSearchService>();
 builder.Services.AddHostedService<TelegramBotService>();
+builder.Services.AddHostedService<LetterService>();
 
 var app = builder.Build();
 
@@ -33,11 +35,21 @@ app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
     .Where(job => job.IsActive)
     .OrderByDescending(job => job.MatchScore ?? -1)
     .ThenByDescending(job => job.PublishedAt)
-    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected })
+    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected, HasLetter = job.Letter != null })
     .ToListAsync());
 
 app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
     await db.Jobs.FindAsync(id) is { } job ? Results.Ok(job) : Results.NotFound());
+
+app.MapPost("/api/jobs/{id:int}/letter", async (int id, AppDbContext db) =>
+    await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
+        .SetProperty(job => job.IsSelected, true)
+        .SetProperty(job => job.Letter, (string?)null)
+        .SetProperty(job => job.LetterRequestedAt, DateTimeOffset.UtcNow)) > 0 ? Results.Accepted() : Results.NotFound());
+
+app.MapPut("/api/jobs/{id:int}/letter", async (int id, LetterRequest request, AppDbContext db) =>
+    await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
+        .SetProperty(job => job.Letter, request.Text)) > 0 ? Results.NoContent() : Results.NotFound());
 
 app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
 
@@ -72,3 +84,5 @@ app.MapPost("/api/search", (SearchSchedule schedule) =>
 });
 
 app.Run();
+
+public record LetterRequest(string Text);

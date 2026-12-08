@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Napp.Api;
 
-public class TelegramBot(TelegramClient telegram, AppDbContext db)
+public class TelegramBot(TelegramClient telegram, AppDbContext db, AiClient ai)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
@@ -14,7 +14,13 @@ public class TelegramBot(TelegramClient telegram, AppDbContext db)
         if (query?.Message is not { } message || message.Chat.Id.ToString() != telegram.ChatId)
             return;
 
-        if (ParseJobId(query.Data) is { } id)
+        string? answer = null;
+
+        if (query.Data == "prepare")
+        {
+            answer = await PrepareAsync(ct);
+        }
+        else if (ParseJobId(query.Data) is { } id)
         {
             var isSelected = query.Data!.StartsWith("select:");
             await db.Jobs
@@ -23,7 +29,18 @@ public class TelegramBot(TelegramClient telegram, AppDbContext db)
             await UpdateKeyboardAsync(message, ct);
         }
 
-        await telegram.CallAsync("answerCallbackQuery", new { callback_query_id = query.Id }, ct);
+        await telegram.CallAsync("answerCallbackQuery", new { callback_query_id = query.Id, text = answer }, ct);
+    }
+
+    private async Task<string> PrepareAsync(CancellationToken ct)
+    {
+        if (!ai.IsConfigured)
+            return "AI:n är avstängd.";
+
+        var count = await db.Jobs
+            .Where(job => job.IsSelected && job.Letter == null && job.LetterRequestedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(job => job.LetterRequestedAt, DateTimeOffset.UtcNow), ct);
+        return count > 0 ? $"Skriver brev för {count} jobb." : "Inget nytt att förbereda. Bocka i ett jobb först.";
     }
 
     private async Task UpdateKeyboardAsync(Message message, CancellationToken ct)

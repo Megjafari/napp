@@ -9,15 +9,14 @@ public static class JobChecklist
 
     public static object CreateKeyboard(IEnumerable<Job> jobs) => new
     {
-        inline_keyboard = jobs.Select((job, index) => new[]
-        {
-            new
-            {
-                text = $"{(job.IsSelected ? "[x]" : "[  ]")} {index + 1}. {Shorten(job.Title, 60)}",
-                callback_data = $"{(job.IsSelected ? "deselect" : "select")}:{job.Id}"
-            }
-        })
+        inline_keyboard = jobs
+            .Select((job, index) => CreateButton(
+                $"{(job.IsSelected ? "[x]" : "[  ]")} {index + 1}. {Shorten(job.Title, 60)}",
+                $"{(job.IsSelected ? "deselect" : "select")}:{job.Id}"))
+            .Append(CreateButton("Förbered valda", "prepare"))
     };
+
+    private static object[] CreateButton(string text, string data) => [new { text, callback_data = data }];
 
     private static string CreateLine(Job job, int index)
     {
