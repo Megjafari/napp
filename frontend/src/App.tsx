@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { formatMeta, getJson, type JobSummary, type SearchStatus } from './api'
 import JobDetail from './JobDetail'
 import Profile from './Profile'
+import PrintPage from './PrintPage'
 import Progress from './Progress'
 
 function subscribe(onChange: () => void) {
@@ -48,6 +49,9 @@ export default function App() {
   const visible = jobs?.filter((job) =>
     `${job.title} ${job.employer}`.toLowerCase().includes(query.trim().toLowerCase()),
   )
+
+  const print = selectedId.match(/^(cv|brev)-(\d+)$/)
+  if (print) return <PrintPage kind={print[1] as 'cv' | 'brev'} id={print[2]} />
 
   return (
     <div className={selectedId ? 'layout has-selection' : 'layout'}>

@@ -34,6 +34,9 @@ namespace Napp.Api.Migrations
                     b.Property<string>("City")
                         .HasColumnType("text");
 
+                    b.Property<string>("Cv")
+                        .HasColumnType("text");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
@@ -104,6 +107,10 @@ namespace Napp.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Cv")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -115,7 +122,8 @@ namespace Napp.Api.Migrations
                         new
                         {
                             Id = 1,
-                            Content = ""
+                            Content = "",
+                            Cv = ""
                         });
                 });
 

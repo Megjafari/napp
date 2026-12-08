@@ -16,6 +16,7 @@ public class Job
     public DateTimeOffset? NotifiedAt { get; set; }
     public DateTimeOffset? LetterRequestedAt { get; set; }
     public string? Letter { get; set; }
+    public string? Cv { get; set; }
     public DateTimeOffset? MatchedAt { get; set; }
     public int? MatchScore { get; set; }
     public string? SeniorQuote { get; set; }

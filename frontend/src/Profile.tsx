@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import Draft from './Draft'
 import Filter from './Filter'
 import { getJson, type Profile as ProfileData, type SearchStatus } from './api'
 import Progress from './Progress'
@@ -27,6 +28,32 @@ Sådant jag vill slippa
 # Språk
 - Svenska, engelska`
 
+const cvTemplate = `# Ditt namn
+
+E-post · LinkedIn · GitHub
+
+## Sammanfattning
+
+Kort om dig
+
+## Kompetenser
+
+- Backend: C#, .NET
+
+## Projekt
+
+### Projektets namn
+- Vad du byggde
+
+## Arbetslivserfarenhet
+
+### Roll, företag, år
+- Vad du gjorde
+
+## Utbildning
+
+### Utbildning, skola, år`
+
 type Props = {
   search: SearchStatus
   searchFailed: boolean
@@ -35,6 +62,7 @@ type Props = {
 
 export default function Profile({ search, searchFailed, onSearch }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
+  const [cv, setCv] = useState('')
   const [content, setContent] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -43,7 +71,10 @@ export default function Profile({ search, searchFailed, onSearch }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     getJson<ProfileData>('/api/profile', controller.signal)
-      .then((profile) => setContent(profile.content))
+      .then((profile) => {
+        setContent(profile.content)
+        setCv(profile.cv)
+      })
       .catch(() => !controller.signal.aborted && setFailed(true))
     return () => controller.abort()
   }, [])
@@ -133,6 +164,13 @@ export default function Profile({ search, searchFailed, onSearch }: Props) {
             <span role="status">{message}</span>
           </div>
         </form>
+      )}
+      {content !== undefined && (
+        <section className="search-now">
+          <h3>Mitt CV</h3>
+          <p className="muted">AI:n skriver om sammanfattningen och ändrar ordningen för varje jobb. Resten lämnas som det är.</p>
+          <Draft label="Mitt CV" url="/api/profile/cv" text={cv} placeholder={cvTemplate} />
+        </section>
       )}
       <section className="search-now">
         <h3>Sök och matcha</h3>

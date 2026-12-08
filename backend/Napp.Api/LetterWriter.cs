@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Napp.Api;
 
-public class LetterWriter(AppDbContext db, AiClient ai, TelegramClient telegram, ILogger<LetterWriter> logger)
+public class LetterWriter(AppDbContext db, AiClient ai, CvTailor tailor, TelegramClient telegram, ILogger<LetterWriter> logger)
 {
     private const string Instructions = """
         Du skriver utkast till personliga brev åt personen i profilen. Personen granskar brevet innan det skickas.
@@ -49,6 +49,7 @@ public class LetterWriter(AppDbContext db, AiClient ai, TelegramClient telegram,
                 try
                 {
                     job.Letter = await ai.WriteAsync(Instructions, CreateQuestion(job, profile), ct);
+                    job.Cv = await TailorCvAsync(job, profile, ct);
                     written.Add(job);
                 }
                 catch (JsonException ex)
@@ -65,6 +66,22 @@ public class LetterWriter(AppDbContext db, AiClient ai, TelegramClient telegram,
         {
             if (telegram.IsConfigured && written.Count + failed.Count > 0)
                 await NotifyAsync(written, failed, ct);
+        }
+    }
+
+    private async Task<string?> TailorCvAsync(Job job, Profile profile, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(profile.Cv))
+            return null;
+
+        try
+        {
+            return await tailor.TailorAsync(profile.Cv, job, ct);
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning(ex, "Could not tailor the CV for job {JobId}", job.Id);
+            return profile.Cv;
         }
     }
 

@@ -15,6 +15,7 @@ export type Job = JobSummary & {
   matchedAt: string | null
   letterRequestedAt: string | null
   letter: string | null
+  cv: string | null
   seniorQuote: string | null
   requirements: Requirement[]
 }
@@ -39,6 +40,7 @@ export type SearchFilter = {
 
 export type Profile = {
   content: string
+  cv: string
 }
 
 export async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {

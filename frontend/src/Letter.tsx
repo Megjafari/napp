@@ -1,72 +1,50 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import Draft from './Draft'
 import type { Job } from './api'
 
 export default function Letter({ job, onRequested }: { job: Job; onRequested: () => void }) {
-  const textarea = useRef<HTMLTextAreaElement>(null)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-
-  async function send(method: 'POST' | 'PUT', body?: object) {
-    setBusy(true)
-    setMessage('')
-    const response = await fetch(`/api/jobs/${job.id}/letter`, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
-    }).catch(() => undefined)
-    setBusy(false)
-    if (!response?.ok) setMessage('Det gick inte. Försök igen.')
-    return response?.ok
-  }
+  const [failed, setFailed] = useState(false)
 
   async function write() {
-    if (job.letter && !window.confirm('Vill du ersätta brevet med ett nytt utkast?')) return
-    if (await send('POST')) onRequested()
+    if (job.letter !== null && !window.confirm('Vill du ersätta brevet och CV:t med nya utkast?')) return
+    setBusy(true)
+    const response = await fetch(`/api/jobs/${job.id}/letter`, { method: 'POST' }).catch(() => undefined)
+    setBusy(false)
+    setFailed(!response?.ok)
+    if (response?.ok) onRequested()
   }
 
-  async function save() {
-    if (await send('PUT', { text: textarea.current?.value })) setMessage('Sparat')
-  }
-
-  function copy() {
-    textarea.current?.select()
-    setMessage(document.execCommand('copy') ? 'Kopierat' : 'Det gick inte att kopiera.')
-  }
+  if (job.letter === null && job.letterRequestedAt) return <p className="muted letter">Brev och CV skrivs …</p>
 
   return (
     <section className="letter">
-      <h3>Personligt brev</h3>
       {job.letter !== null && (
         <>
-          <p className="muted">Läs igenom noga. AI:n kan ha fel eller överdriva.</p>
-          <textarea
-            key={job.letter}
-            ref={textarea}
-            rows={18}
-            aria-label="Personligt brev"
-            defaultValue={job.letter}
-            onChange={() => setMessage('')}
-          />
+          <p className="muted">Läs igenom noga. AI:n kan ha fel eller överdriva. Spara innan du skapar en PDF.</p>
+          <h3>Personligt brev</h3>
+          <Draft label="Personligt brev" url={`/api/jobs/${job.id}/letter`} text={job.letter}>
+            <a className="button secondary" href={`#brev-${job.id}`}>
+              Skapa PDF
+            </a>
+          </Draft>
         </>
       )}
-      {job.letter === null && job.letterRequestedAt && <p className="muted">Brevet skrivs …</p>}
+      {job.cv && (
+        <>
+          <h3>CV</h3>
+          <Draft label="CV" url={`/api/jobs/${job.id}/cv`} text={job.cv}>
+            <a className="button secondary" href={`#cv-${job.id}`}>
+              Skapa PDF
+            </a>
+          </Draft>
+        </>
+      )}
       <div className="actions">
-        {job.letter !== null && (
-          <>
-            <button type="button" className="button" disabled={busy} onClick={save}>
-              Spara
-            </button>
-            <button type="button" className="button secondary" onClick={copy}>
-              Kopiera
-            </button>
-          </>
-        )}
-        {(job.letter !== null || !job.letterRequestedAt) && (
-          <button type="button" className="button secondary" disabled={busy} onClick={write}>
-            {job.letter === null ? 'Skriv brev' : 'Skriv om'}
-          </button>
-        )}
-        <span role="status">{message}</span>
+        <button type="button" className={job.letter === null ? 'button' : 'button secondary'} disabled={busy} onClick={write}>
+          {job.letter === null ? 'Skriv brev och CV' : 'Skriv nya utkast'}
+        </button>
+        <span role="status">{failed && 'Det gick inte. Försök igen.'}</span>
       </div>
     </section>
   )
