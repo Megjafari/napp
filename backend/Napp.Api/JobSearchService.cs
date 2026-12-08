@@ -1,0 +1,37 @@
+namespace Napp.Api;
+
+public class JobSearchService(SearchSchedule schedule, IServiceScopeFactory scopes, ILogger<JobSearchService> logger) : BackgroundService
+{
+    private static readonly TimeSpan NightRest = TimeSpan.FromSeconds(30);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (true)
+        {
+            var requested = await schedule.WaitAsync(stoppingToken);
+
+            await RunAsync<JobImporter>(async importer =>
+            {
+                var count = await importer.ImportAsync(stoppingToken);
+                logger.LogInformation("Imported {Count} new jobs", count);
+            }, stoppingToken);
+            await RunAsync<JobMatcher>(matcher => matcher.MatchAsync(requested ? TimeSpan.Zero : NightRest, stoppingToken), stoppingToken);
+            await RunAsync<TelegramNotifier>(notifier => notifier.NotifyAsync(silent: !requested, stoppingToken), stoppingToken);
+
+            schedule.Finish();
+        }
+    }
+
+    private async Task RunAsync<T>(Func<T, Task> run, CancellationToken ct) where T : notnull
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            await run(scope.ServiceProvider.GetRequiredService<T>());
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(ex, "{Step} failed", typeof(T).Name);
+        }
+    }
+}

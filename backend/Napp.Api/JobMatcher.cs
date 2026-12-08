@@ -47,7 +47,7 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, ILogger<JobMatcher
         }
         """;
 
-    public async Task MatchAsync(CancellationToken ct)
+    public async Task MatchAsync(TimeSpan rest, CancellationToken ct)
     {
         if (!ai.IsConfigured)
             return;
@@ -69,6 +69,7 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, ILogger<JobMatcher
             await MatchAsync(job, profile, ct);
             job.MatchedAt = startedAt;
             await db.SaveChangesAsync(ct);
+            await Task.Delay(rest, ct);
         }
     }
 

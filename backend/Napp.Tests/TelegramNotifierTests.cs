@@ -13,8 +13,8 @@ public class TelegramNotifierTests : DatabaseTest
     {
         await SaveJobs(2);
 
-        await CreateNotifier().NotifyAsync(CancellationToken.None);
-        await CreateNotifier().NotifyAsync(CancellationToken.None);
+        await CreateNotifier().NotifyAsync(silent: false, CancellationToken.None);
+        await CreateNotifier().NotifyAsync(silent: false, CancellationToken.None);
 
         Assert.Equal(2, telegram.Requests);
     }
@@ -24,8 +24,8 @@ public class TelegramNotifierTests : DatabaseTest
     {
         await SaveJobs(11);
 
-        await CreateNotifier().NotifyAsync(CancellationToken.None);
-        await CreateNotifier().NotifyAsync(CancellationToken.None);
+        await CreateNotifier().NotifyAsync(silent: false, CancellationToken.None);
+        await CreateNotifier().NotifyAsync(silent: false, CancellationToken.None);
 
         Assert.Equal(1, telegram.Requests);
     }
@@ -35,10 +35,10 @@ public class TelegramNotifierTests : DatabaseTest
     {
         await SaveJobs(1);
         telegram.Status = HttpStatusCode.InternalServerError;
-        await Assert.ThrowsAsync<HttpRequestException>(() => CreateNotifier().NotifyAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateNotifier().NotifyAsync(silent: false, CancellationToken.None));
 
         telegram.Status = HttpStatusCode.OK;
-        await CreateNotifier().NotifyAsync(CancellationToken.None);
+        await CreateNotifier().NotifyAsync(silent: false, CancellationToken.None);
 
         Assert.Equal(2, telegram.Requests);
     }
@@ -48,7 +48,7 @@ public class TelegramNotifierTests : DatabaseTest
     {
         await SaveJobs(1);
 
-        await CreateNotifier(token: "").NotifyAsync(CancellationToken.None);
+        await CreateNotifier(token: "").NotifyAsync(silent: false, CancellationToken.None);
 
         Assert.Equal(0, telegram.Requests);
     }
