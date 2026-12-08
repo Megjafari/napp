@@ -217,6 +217,16 @@ legend {
   color: var(--text);
 }
 
+.progress {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--button);
+}
+
 .search-now {
   display: grid;
   gap: 12px;
