@@ -12,6 +12,7 @@ public class Job
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsSelected { get; set; }
     public DateTimeOffset? NotifiedAt { get; set; }
     public DateTimeOffset? MatchedAt { get; set; }
     public int? MatchScore { get; set; }

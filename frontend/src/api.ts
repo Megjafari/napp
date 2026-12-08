@@ -5,6 +5,7 @@ export type JobSummary = {
   city: string | null
   publishedAt: string
   matchScore: number | null
+  isSelected: boolean
 }
 
 export type Job = JobSummary & {

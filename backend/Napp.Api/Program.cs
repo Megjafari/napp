@@ -8,14 +8,17 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.Configure<JobTechOptions>(builder.Configuration.GetSection("JobTech"));
 builder.Services.AddHttpClient<JobTechClient>(http => http.BaseAddress = new Uri("https://jobsearch.api.jobtechdev.se/"));
 builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection("Telegram"));
-builder.Services.AddHttpClient<TelegramNotifier>(http => http.BaseAddress = new Uri("https://api.telegram.org"))
+builder.Services.AddHttpClient<TelegramClient>(http => http.BaseAddress = new Uri("https://api.telegram.org"))
     .RemoveAllLoggers();
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
 builder.Services.AddHttpClient<AiClient>(http => http.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddScoped<JobImporter>();
 builder.Services.AddScoped<JobMatcher>();
+builder.Services.AddScoped<TelegramNotifier>();
+builder.Services.AddScoped<TelegramBot>();
 builder.Services.AddSingleton<SearchSchedule>();
 builder.Services.AddHostedService<JobSearchService>();
+builder.Services.AddHostedService<TelegramBotService>();
 
 var app = builder.Build();
 
@@ -30,7 +33,7 @@ app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
     .Where(job => job.IsActive)
     .OrderByDescending(job => job.MatchScore ?? -1)
     .ThenByDescending(job => job.PublishedAt)
-    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore })
+    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected })
     .ToListAsync());
 
 app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
