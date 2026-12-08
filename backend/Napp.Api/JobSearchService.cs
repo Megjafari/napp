@@ -10,28 +10,30 @@ public class JobSearchService(SearchSchedule schedule, IServiceScopeFactory scop
         {
             var requested = await schedule.WaitAsync(stoppingToken);
 
-            await RunAsync<JobImporter>(async importer =>
+            var imported = await RunAsync<JobImporter>(async importer =>
             {
                 var count = await importer.ImportAsync(stoppingToken);
                 logger.LogInformation("Imported {Count} new jobs", count);
             }, stoppingToken);
-            await RunAsync<JobMatcher>(matcher => matcher.MatchAsync(requested ? TimeSpan.Zero : NightRest, stoppingToken), stoppingToken);
-            await RunAsync<TelegramNotifier>(notifier => notifier.NotifyAsync(silent: !requested, stoppingToken), stoppingToken);
+            var matched = await RunAsync<JobMatcher>(matcher => matcher.MatchAsync(requested ? TimeSpan.Zero : NightRest, stoppingToken), stoppingToken);
+            await RunAsync<TelegramNotifier>(notifier => notifier.NotifyAsync(requested, failed: !imported || !matched, stoppingToken), stoppingToken);
 
             schedule.Finish();
         }
     }
 
-    private async Task RunAsync<T>(Func<T, Task> run, CancellationToken ct) where T : notnull
+    private async Task<bool> RunAsync<T>(Func<T, Task> run, CancellationToken ct) where T : notnull
     {
         try
         {
             using var scope = scopes.CreateScope();
             await run(scope.ServiceProvider.GetRequiredService<T>());
+            return true;
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             logger.LogError(ex, "{Step} failed", typeof(T).Name);
+            return false;
         }
     }
 }
