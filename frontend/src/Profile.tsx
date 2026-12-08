@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import Filter from './Filter'
 import { getJson, type Profile as ProfileData } from './api'
 
 const template = `# Om mig
@@ -72,6 +73,7 @@ export default function Profile() {
         ← Alla jobb
       </a>
       <h2>Min profil</h2>
+      <Filter />
       {failed && <p role="alert">Profilen kunde inte hämtas. Ladda om sidan.</p>}
       {content === undefined && !failed && <p className="muted">Hämtar profilen …</p>}
       {content !== undefined && (

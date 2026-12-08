@@ -11,6 +11,7 @@ public class Job
     public required string Url { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
+    public bool IsActive { get; set; } = true;
     public DateTimeOffset? NotifiedAt { get; set; }
     public DateTimeOffset? MatchedAt { get; set; }
     public int? MatchScore { get; set; }

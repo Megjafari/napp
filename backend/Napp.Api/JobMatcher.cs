@@ -60,7 +60,7 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, ILogger<JobMatcher
                 return;
 
             var job = await db.Jobs
-                .Where(job => job.MatchedAt == null || job.MatchedAt < profile.UpdatedAt)
+                .Where(job => job.IsActive && (job.MatchedAt == null || job.MatchedAt < profile.UpdatedAt))
                 .OrderByDescending(job => job.PublishedAt)
                 .FirstOrDefaultAsync(ct);
             if (job is null)

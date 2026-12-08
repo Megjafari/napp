@@ -12,33 +12,44 @@ public class JobTechClient(HttpClient http, IOptions<JobTechOptions> options)
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
     private static readonly TimeZoneInfo Stockholm = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 
-    public async Task<List<Job>> GetJobsAsync(CancellationToken ct)
+    public async Task<List<Job>> GetJobsAsync(SearchFilter filter, CancellationToken ct)
+    {
+        var jobs = await GetJobsAsync(filter.Regions, remote: false, ct);
+        if (filter.IncludeRemote && filter.Regions.Count > 0)
+            jobs.AddRange(await GetJobsAsync([], remote: true, ct));
+
+        return jobs.DistinctBy(job => job.ExternalId).ToList();
+    }
+
+    private async Task<List<Job>> GetJobsAsync(List<string> regions, bool remote, CancellationToken ct)
     {
         var jobs = new List<Job>();
 
         for (var offset = 0; offset <= MaxOffset; offset += PageSize)
         {
-            var response = await http.GetFromJsonAsync<SearchResponse>(BuildUrl(offset), JsonOptions, ct);
+            var response = await http.GetFromJsonAsync<SearchResponse>(BuildUrl(regions, remote, offset), JsonOptions, ct);
             jobs.AddRange(response!.Hits.Select(ToJob));
 
             if (response.Hits.Count < PageSize)
                 break;
         }
 
-        return jobs.DistinctBy(job => job.ExternalId).ToList();
+        return jobs;
     }
 
-    private string BuildUrl(int offset)
+    private string BuildUrl(List<string> regions, bool remote, int offset)
     {
         var query = new QueryBuilder
         {
             { "occupation-field", options.Value.OccupationField },
-            { "region", options.Value.Region },
-            { "municipality", options.Value.Municipalities.Values },
+            { "region", regions },
             { "sort", "pubdate-desc" },
             { "limit", PageSize.ToString() },
             { "offset", offset.ToString() }
         };
+        if (remote)
+            query.Add("remote", "true");
+
         return $"search{query}";
     }
 

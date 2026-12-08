@@ -27,6 +27,7 @@ using (var scope = app.Services.CreateScope())
 app.MapHealthChecks("/api/health");
 
 app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
+    .Where(job => job.IsActive)
     .OrderByDescending(job => job.MatchScore ?? -1)
     .ThenByDescending(job => job.PublishedAt)
     .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore })
@@ -45,6 +46,16 @@ app.MapPut("/api/profile", async (Profile profile, AppDbContext db) =>
         saved.Content = profile.Content;
         saved.UpdatedAt = DateTimeOffset.UtcNow;
     }
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
+app.MapGet("/api/filter", (AppDbContext db) => db.SearchFilters.SingleAsync());
+
+app.MapPut("/api/filter", async (SearchFilter filter, AppDbContext db) =>
+{
+    filter.Id = 1;
+    db.SearchFilters.Update(filter);
     await db.SaveChangesAsync();
     return Results.NoContent();
 });

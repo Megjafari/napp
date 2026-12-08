@@ -22,6 +22,11 @@ export type Requirement = {
   profileLine: string | null
 }
 
+export type SearchFilter = {
+  regions: string[]
+  includeRemote: boolean
+}
+
 export type Profile = {
   content: string
 }
