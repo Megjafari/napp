@@ -33,6 +33,7 @@ public class JobTechClient(HttpClient http, IOptions<JobTechOptions> options)
         var query = new QueryBuilder
         {
             { "occupation-field", options.Value.OccupationField },
+            { "region", options.Value.Region },
             { "municipality", options.Value.Municipalities.Values },
             { "sort", "pubdate-desc" },
             { "limit", PageSize.ToString() },
