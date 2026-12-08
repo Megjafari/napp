@@ -55,6 +55,7 @@ export default function App() {
               <a href={`#${job.id}`} aria-current={String(job.id) === selectedId || undefined}>
                 <strong>{job.title}</strong>
                 <span className="muted">{formatMeta(job)}</span>
+                {job.matchScore !== null && <span className="score">{job.matchScore} % match</span>}
               </a>
             </li>
           ))}

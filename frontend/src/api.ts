@@ -4,11 +4,22 @@ export type JobSummary = {
   employer: string
   city: string | null
   publishedAt: string
+  matchScore: number | null
 }
 
 export type Job = JobSummary & {
   description: string
   url: string
+  matchedAt: string | null
+  seniorQuote: string | null
+  requirements: Requirement[]
+}
+
+export type Requirement = {
+  name: string
+  quote: string
+  isRequired: boolean
+  profileLine: string | null
 }
 
 export type Profile = {

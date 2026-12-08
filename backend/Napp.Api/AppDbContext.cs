@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Job>().HasIndex(job => job.ExternalId).IsUnique();
+        modelBuilder.Entity<Job>().OwnsMany(job => job.Requirements, requirements => requirements.ToJson());
         modelBuilder.Entity<Profile>().HasData(new Profile { Id = 1, Content = "" });
     }
 }

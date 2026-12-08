@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatMeta, getJson, type Job } from './api'
+import Match from './Match'
 
 export default function JobDetail({ id }: { id: string }) {
   const [job, setJob] = useState<Job>()
@@ -27,6 +28,7 @@ export default function JobDetail({ id }: { id: string }) {
           <a className="button" href={job.url} target="_blank" rel="noreferrer">
             Öppna hos Arbetsförmedlingen
           </a>
+          <Match job={job} />
           <div className="description">
             {job.description.split('\n').map((line, index) => (
               <p key={index}>{line}</p>

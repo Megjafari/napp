@@ -187,6 +187,32 @@ textarea {
   color: var(--accent);
 }
 
+.score {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.match {
+  margin-bottom: 28px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.match ul {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0 0;
+}
+
+.match li {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
 .description p {
   margin-bottom: 10px;
   overflow-wrap: anywhere;
