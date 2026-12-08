@@ -11,4 +11,5 @@ public class Job
     public required string Url { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
+    public DateTimeOffset? NotifiedAt { get; set; }
 }
