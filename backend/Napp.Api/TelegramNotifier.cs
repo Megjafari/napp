@@ -12,7 +12,7 @@ public class TelegramNotifier(HttpClient http, IOptions<TelegramOptions> options
         if (options.Value is not { BotToken.Length: > 0, ChatId.Length: > 0 })
             return;
 
-        var jobs = await db.Jobs.Where(job => job.NotifiedAt == null).OrderBy(job => job.PublishedAt).ToListAsync(ct);
+        var jobs = await db.Jobs.Where(job => job.IsActive && job.NotifiedAt == null).OrderBy(job => job.PublishedAt).ToListAsync(ct);
 
         if (jobs.Count > MaxMessages)
         {

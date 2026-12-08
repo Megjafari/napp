@@ -22,12 +22,53 @@ public class JobImporterTests : DatabaseTest
         Assert.Equal(new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero), job.PublishedAt);
     }
 
+    [Fact]
+    public async Task Hides_jobs_outside_the_filter_until_they_are_found_again()
+    {
+        Db.Jobs.Add(CreateJob("0"));
+        Db.Jobs.Add(CreateJob("outside"));
+        await Db.SaveChangesAsync();
+        var fake = new FakeJobTech(0);
+        var http = new HttpClient(fake) { BaseAddress = new Uri("https://example.com/") };
+        var importer = new JobImporter(Db, new JobTechClient(http, Options.Create(new JobTechOptions())));
+
+        await importer.ImportAsync(CancellationToken.None);
+        Assert.Equal(0, await Db.Jobs.CountAsync(job => job.IsActive));
+
+        fake.Total = 1;
+        await importer.ImportAsync(CancellationToken.None);
+        Assert.Equal(["0"], await Db.Jobs.Where(job => job.IsActive).Select(job => job.ExternalId).ToListAsync());
+    }
+
+    [Theory]
+    [InlineData("a,b", true, "a,b|remote")]
+    [InlineData("a,b", false, "a,b")]
+    [InlineData("", true, "")]
+    public async Task Searches_with_the_saved_filter(string regions, bool includeRemote, string expected)
+    {
+        var filter = await Db.SearchFilters.SingleAsync();
+        filter.Regions = regions.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+        filter.IncludeRemote = includeRemote;
+        await Db.SaveChangesAsync();
+        var fake = new FakeJobTech(1);
+        var http = new HttpClient(fake) { BaseAddress = new Uri("https://example.com/") };
+
+        await new JobImporter(Db, new JobTechClient(http, Options.Create(new JobTechOptions()))).ImportAsync(CancellationToken.None);
+
+        Assert.Equal(expected, string.Join('|', fake.Searches));
+        Assert.Equal(1, await Db.Jobs.CountAsync());
+    }
+
     private class FakeJobTech(int total) : HttpMessageHandler
     {
+        public int Total { get; set; } = total;
+        public List<string> Searches { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
-            var hits = Enumerable.Range(0, total)
+            Searches.Add(query["remote"] == "true" ? "remote" : query["region"] ?? "");
+            var hits = Enumerable.Range(0, Total)
                 .Skip(int.Parse(query["offset"]!))
                 .Take(int.Parse(query["limit"]!))
                 .Select(id => new
