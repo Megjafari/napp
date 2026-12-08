@@ -1,0 +1,14 @@
+/PLAN.md
+/CLAUDE.md
+/AGENTS.md
+/.claude/settings.local.json
+bin/
+obj/
+node_modules/
+dist/
+.env
+.env.*
+.idea/
+.vs/
+.vscode/
+.DS_Store
