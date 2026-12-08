@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { formatMeta, getJson, type JobSummary } from './api'
 import JobDetail from './JobDetail'
+import Profile from './Profile'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
@@ -33,6 +34,9 @@ export default function App() {
             <img src="/logo.png" alt="" width="36" height="36" />
             Napp
           </h1>
+          <a className="profile-link" href="#profil" aria-current={selectedId === 'profil' ? 'page' : undefined}>
+            Min profil
+          </a>
           <input
             type="search"
             aria-label="Sök på titel eller företag"
@@ -57,7 +61,9 @@ export default function App() {
         </ul>
       </aside>
       <main>
-        {selectedId ? <JobDetail key={selectedId} id={selectedId} /> : <p className="muted empty">Välj ett jobb i listan</p>}
+        {!selectedId && <p className="muted empty">Välj ett jobb i listan</p>}
+        {selectedId === 'profil' && <Profile />}
+        {selectedId && selectedId !== 'profil' && <JobDetail key={selectedId} id={selectedId} />}
       </main>
     </div>
   )

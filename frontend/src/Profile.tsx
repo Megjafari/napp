@@ -1,0 +1,130 @@
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { getJson, type Profile as ProfileData } from './api'
+
+const template = `# Om mig
+Kort om vem jag är
+
+# Det här söker jag
+Roller, ort och typ av jobb, till exempel LIA eller juniorjobb
+
+# Det här vill jag inte ha
+Sådant jag vill slippa
+
+# Kan bra
+- Teknik jag är trygg med
+
+# Har testat
+- Teknik jag bara har provat
+
+# Projekt
+- Namn: vad jag byggde och med vilken teknik
+
+# Utbildning och jobb
+- Plats, år och vad jag gjorde
+
+# Språk
+- Svenska, engelska`
+
+export default function Profile() {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [content, setContent] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getJson<ProfileData>('/api/profile', controller.signal)
+      .then((profile) => setContent(profile.content))
+      .catch(() => !controller.signal.aborted && setFailed(true))
+    return () => controller.abort()
+  }, [])
+
+  async function loadFile(file: File) {
+    if (!/\.(md|txt)$/i.test(file.name)) {
+      setMessage('Filen måste vara .md eller .txt.')
+      return
+    }
+    setContent(await file.text())
+    setMessage('Filen är inläst. Tryck på Spara.')
+  }
+
+  async function save(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      })
+      setMessage(response.ok ? 'Sparat' : 'Profilen kunde inte sparas. Försök igen.')
+    } catch {
+      setMessage('Profilen kunde inte sparas. Försök igen.')
+    }
+    setSaving(false)
+  }
+
+  return (
+    <article>
+      <a className="back" href="#">
+        ← Alla jobb
+      </a>
+      <h2>Min profil</h2>
+      {failed && <p role="alert">Profilen kunde inte hämtas. Ladda om sidan.</p>}
+      {content === undefined && !failed && <p className="muted">Hämtar profilen …</p>}
+      {content !== undefined && (
+        <form onSubmit={save}>
+          <label>
+            Klistra in text eller fil
+            <textarea
+              rows={24}
+              value={content}
+              placeholder={template}
+              disabled={saving}
+              onChange={(event) => {
+                setContent(event.target.value)
+                setMessage('')
+              }}
+              onPaste={(event) => {
+                const file = event.clipboardData.files[0]
+                if (!file) return
+                event.preventDefault()
+                loadFile(file)
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                const file = event.dataTransfer.files[0]
+                if (!file) return
+                event.preventDefault()
+                loadFile(file)
+              }}
+            />
+          </label>
+          <div className="actions">
+            <button className="button" disabled={saving}>
+              Spara
+            </button>
+            <button type="button" className="button secondary" disabled={saving} onClick={() => fileInput.current?.click()}>
+              Bifoga fil
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".md,.txt"
+              aria-label="Bifoga fil"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) loadFile(file)
+                event.target.value = ''
+              }}
+            />
+            <span role="status">{message}</span>
+          </div>
+        </form>
+      )}
+    </article>
+  )
+}
