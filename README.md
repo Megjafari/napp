@@ -12,11 +12,13 @@ Work in progress.
 
 - ASP.NET Core 10
 - React and TypeScript
+- PostgreSQL
 - Docker Compose
 
 ## Run
 
 ```bash
+cp .env.example .env
 docker compose up --build
 ```
 
@@ -25,6 +27,7 @@ Open http://localhost:3000.
 ## Develop
 
 ```bash
+docker compose up -d db
 dotnet run --project backend/Napp.Api
 ```
 

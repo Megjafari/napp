@@ -1,0 +1,14 @@
+namespace Napp.Api;
+
+public class Job
+{
+    public int Id { get; set; }
+    public required string ExternalId { get; set; }
+    public required string Title { get; set; }
+    public required string Employer { get; set; }
+    public string? City { get; set; }
+    public required string Description { get; set; }
+    public required string Url { get; set; }
+    public DateTimeOffset PublishedAt { get; set; }
+    public DateTimeOffset FirstSeenAt { get; set; }
+}
