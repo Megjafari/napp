@@ -30,4 +30,14 @@ app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
 app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
     await db.Jobs.FindAsync(id) is { } job ? Results.Ok(job) : Results.NotFound());
 
+app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
+
+app.MapPut("/api/profile", async (Profile profile, AppDbContext db) =>
+{
+    profile.Id = 1;
+    db.Profiles.Update(profile);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
+
 app.Run();

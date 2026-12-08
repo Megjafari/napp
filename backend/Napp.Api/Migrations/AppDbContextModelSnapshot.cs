@@ -69,6 +69,30 @@ namespace Napp.Api.Migrations
 
                     b.ToTable("Jobs");
                 });
+
+            modelBuilder.Entity("Napp.Api.Profile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Profiles");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Content = ""
+                        });
+                });
 #pragma warning restore 612, 618
         }
     }

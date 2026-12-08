@@ -11,6 +11,10 @@ export type Job = JobSummary & {
   url: string
 }
 
+export type Profile = {
+  content: string
+}
+
 export async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`${response.status}`)
