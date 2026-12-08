@@ -12,11 +12,11 @@
 
 ```mermaid
 flowchart LR
-    Ads["📰 Job ads"] --> Napp["🎣 Napp finds jobs"]
-    Napp --> AI["🤖 Local AI scores them"]
-    Profile["👤 Your profile"] --> AI
-    AI --> Web["💻 Web app"]
-    AI --> Telegram["📱 Telegram"]
+    Ads["Job ads"] --> Napp["Napp finds jobs"]
+    Napp --> AI["Local AI scores them"]
+    Profile["Your profile"] --> AI
+    AI --> Web["Web app"]
+    AI --> Telegram["Telegram"]
 ```
 
 Every night, Napp searches for new jobs, skips the senior ones and compares the rest with your profile. You see how well each job fits and why.
