@@ -16,12 +16,12 @@ public class JobImporterTests : IAsyncLifetime
     public Task DisposeAsync() => postgres.DisposeAsync().AsTask();
 
     [Fact]
-    public async Task Imports_every_page_and_saves_each_job_once()
+    public async Task Imports_every_page_and_saves_each_relevant_job_once()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(postgres.GetConnectionString()).Options;
         await using var db = new AppDbContext(options);
         await db.Database.MigrateAsync();
-        var http = new HttpClient(new FakeJobTech(120)) { BaseAddress = new Uri("https://example.com/") };
+        var http = new HttpClient(new FakeJobTech(125)) { BaseAddress = new Uri("https://example.com/") };
         var importer = new JobImporter(db, new JobTechClient(http, Options.Create(new JobTechOptions())));
 
         Assert.Equal(120, await importer.ImportAsync(CancellationToken.None));
@@ -43,7 +43,7 @@ public class JobImporterTests : IAsyncLifetime
                 .Select(id => new
                 {
                     id = id.ToString(),
-                    headline = "Junior .NET Developer",
+                    headline = id < 120 ? "Junior .NET Developer" : "Senior Architect",
                     webpage_url = $"https://example.com/{id}",
                     publication_date = "2026-12-08T11:00:00",
                     employer = new { name = "Example" },

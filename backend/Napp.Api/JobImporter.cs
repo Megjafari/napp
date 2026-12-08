@@ -6,7 +6,7 @@ public class JobImporter(AppDbContext db, JobTechClient client)
 {
     public async Task<int> ImportAsync(CancellationToken ct)
     {
-        var jobs = await client.GetJobsAsync(ct);
+        var jobs = (await client.GetJobsAsync(ct)).Where(JobFilter.IsRelevant).ToList();
         var ids = jobs.Select(job => job.ExternalId).ToList();
         var known = await db.Jobs
             .Where(job => ids.Contains(job.ExternalId))
