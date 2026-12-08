@@ -9,6 +9,9 @@ public class Job
     public string? City { get; set; }
     public required string Description { get; set; }
     public required string Url { get; set; }
+    public string? ApplyUrl { get; set; }
+    public string? ApplyEmail { get; set; }
+    public DateTimeOffset? AppliedAt { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
     public bool IsActive { get; set; } = true;

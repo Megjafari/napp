@@ -33,10 +33,10 @@ using (var scope = app.Services.CreateScope())
 app.MapHealthChecks("/api/health");
 
 app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
-    .Where(job => job.IsActive)
+    .Where(job => job.IsActive || job.AppliedAt != null)
     .OrderByDescending(job => job.MatchScore ?? -1)
     .ThenByDescending(job => job.PublishedAt)
-    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected, HasLetter = job.Letter != null })
+    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected, HasLetter = job.Letter != null, job.AppliedAt })
     .ToListAsync());
 
 app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
@@ -56,6 +56,10 @@ app.MapPut("/api/jobs/{id:int}/letter", async (int id, TextRequest request, AppD
 app.MapPut("/api/jobs/{id:int}/cv", async (int id, TextRequest request, AppDbContext db) =>
     await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
         .SetProperty(job => job.Cv, request.Text)) > 0 ? Results.NoContent() : Results.NotFound());
+
+app.MapPut("/api/jobs/{id:int}/applied", (int id, AppDbContext db) => SetAppliedAsync(id, DateTimeOffset.UtcNow, db));
+
+app.MapDelete("/api/jobs/{id:int}/applied", (int id, AppDbContext db) => SetAppliedAsync(id, null, db));
 
 app.MapPut("/api/profile/cv", async (TextRequest request, AppDbContext db) =>
 {
@@ -96,5 +100,9 @@ app.MapPost("/api/search", (SearchSchedule schedule) =>
 });
 
 app.Run();
+
+static async Task<IResult> SetAppliedAsync(int id, DateTimeOffset? appliedAt, AppDbContext db) =>
+    await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
+        .SetProperty(job => job.AppliedAt, appliedAt)) > 0 ? Results.NoContent() : Results.NotFound();
 
 public record TextRequest(string Text);
