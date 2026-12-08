@@ -246,6 +246,12 @@ progress {
   font-weight: 600;
 }
 
+.letter {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
 .match {
   margin-bottom: 28px;
 }

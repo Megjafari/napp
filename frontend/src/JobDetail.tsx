@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { formatMeta, getJson, type Job } from './api'
+import Letter from './Letter'
 import Match from './Match'
 
 export default function JobDetail({ id }: { id: string }) {
   const [job, setJob] = useState<Job>()
   const [failed, setFailed] = useState(false)
+  const [version, setVersion] = useState(0)
+  const writing = job?.letter === null && job.letterRequestedAt !== null
 
   useEffect(() => {
     const controller = new AbortController()
@@ -12,7 +15,13 @@ export default function JobDetail({ id }: { id: string }) {
       .then(setJob)
       .catch(() => !controller.signal.aborted && setFailed(true))
     return () => controller.abort()
-  }, [id])
+  }, [id, version])
+
+  useEffect(() => {
+    if (!writing) return
+    const timer = setInterval(() => setVersion((current) => current + 1), 5000)
+    return () => clearInterval(timer)
+  }, [writing])
 
   return (
     <article>
@@ -28,6 +37,7 @@ export default function JobDetail({ id }: { id: string }) {
           <a className="button" href={job.url} target="_blank" rel="noreferrer">
             Öppna hos Arbetsförmedlingen
           </a>
+          <Letter job={job} onRequested={() => setVersion((current) => current + 1)} />
           <Match job={job} />
           <div className="description">
             {job.description.split('\n').map((line, index) => (

@@ -80,7 +80,7 @@ export default function App() {
                 <strong>{job.title}</strong>
                 <span className="muted">{formatMeta(job)}</span>
                 <span className="score">
-                  {[job.matchScore !== null && `${job.matchScore} % match`, job.isSelected && 'Vald'].filter(Boolean).join(' · ')}
+                  {[job.matchScore !== null && `${job.matchScore} % match`, job.hasLetter ? 'Brev klart' : job.isSelected && 'Vald'].filter(Boolean).join(' · ')}
                 </span>
               </a>
             </li>

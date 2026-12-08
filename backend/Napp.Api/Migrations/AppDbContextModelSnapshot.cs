@@ -55,6 +55,12 @@ namespace Napp.Api.Migrations
                     b.Property<bool>("IsSelected")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Letter")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("LetterRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("MatchScore")
                         .HasColumnType("integer");
 

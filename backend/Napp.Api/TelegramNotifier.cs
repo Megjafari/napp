@@ -22,26 +22,15 @@ public class TelegramNotifier(TelegramClient telegram, AppDbContext db, AiClient
 
         foreach (var group in jobs.Chunk(JobsPerMessage))
         {
-            await SendAsync(JobChecklist.CreateText(group), silent, ct, JobChecklist.CreateKeyboard(group));
+            await telegram.SendAsync(JobChecklist.CreateText(group), silent, ct, JobChecklist.CreateKeyboard(group));
             foreach (var job in group)
                 job.NotifiedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(ct);
         }
 
         if (failed)
-            await SendAsync("Sökningen blev inte helt klar. Försök igen med Sök och matcha.", silent, ct);
+            await telegram.SendAsync("Sökningen blev inte helt klar. Försök igen med Sök och matcha.", silent, ct);
         else if (requested && jobs.Count == 0)
-            await SendAsync("Klart! Inga nya jobb som passar.", silent, ct);
+            await telegram.SendAsync("Klart! Inga nya jobb som passar.", silent, ct);
     }
-
-    private Task SendAsync(string text, bool silent, CancellationToken ct, object? keyboard = null) =>
-        telegram.CallAsync("sendMessage", new
-        {
-            chat_id = telegram.ChatId,
-            text,
-            parse_mode = "HTML",
-            disable_notification = silent,
-            link_preview_options = new { is_disabled = true },
-            reply_markup = keyboard
-        }, ct);
 }

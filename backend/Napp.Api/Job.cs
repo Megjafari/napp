@@ -14,6 +14,8 @@ public class Job
     public bool IsActive { get; set; } = true;
     public bool IsSelected { get; set; }
     public DateTimeOffset? NotifiedAt { get; set; }
+    public DateTimeOffset? LetterRequestedAt { get; set; }
+    public string? Letter { get; set; }
     public DateTimeOffset? MatchedAt { get; set; }
     public int? MatchScore { get; set; }
     public string? SeniorQuote { get; set; }

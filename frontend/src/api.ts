@@ -6,12 +6,15 @@ export type JobSummary = {
   publishedAt: string
   matchScore: number | null
   isSelected: boolean
+  hasLetter: boolean
 }
 
 export type Job = JobSummary & {
   description: string
   url: string
   matchedAt: string | null
+  letterRequestedAt: string | null
+  letter: string | null
   seniorQuote: string | null
   requirements: Requirement[]
 }

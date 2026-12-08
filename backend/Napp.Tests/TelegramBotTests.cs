@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Napp.Api;
 
 namespace Napp.Tests;
@@ -37,6 +38,20 @@ public class TelegramBotTests : DatabaseTest
     }
 
     [Fact]
+    public async Task Prepares_selected_jobs()
+    {
+        var job = await SaveJob();
+
+        await Press("prepare", job.Id);
+        Assert.Contains("Inget nytt", telegram.Calls[^1].Body.GetProperty("text").GetString());
+
+        await Press($"select:{job.Id}", job.Id);
+        await Press("prepare", job.Id);
+        Assert.Contains("1 jobb", telegram.Calls[^1].Body.GetProperty("text").GetString());
+        Assert.NotNull(await Db.Jobs.Select(saved => saved.LetterRequestedAt).SingleAsync());
+    }
+
+    [Fact]
     public async Task Ignores_other_chats()
     {
         var job = await SaveJob();
@@ -58,7 +73,7 @@ public class TelegramBotTests : DatabaseTest
     private Task<bool> IsSelected() => Db.Jobs.Select(job => job.IsSelected).SingleAsync();
 
     private Task Press(string data, int jobId, long chat = 1) =>
-        new TelegramBot(telegram.CreateClient(), Db).HandleAsync(JsonSerializer.SerializeToElement(new
+        new TelegramBot(telegram.CreateClient(), Db, new AiClient(new HttpClient(), Options.Create(new AiOptions { BaseUrl = "http://ai", Model = "test" }))).HandleAsync(JsonSerializer.SerializeToElement(new
         {
             update_id = 1,
             callback_query = new
