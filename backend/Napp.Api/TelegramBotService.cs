@@ -19,7 +19,7 @@ public class TelegramBotService(IServiceScopeFactory scopes, ILogger<TelegramBot
                 {
                     offset,
                     timeout = 50,
-                    allowed_updates = new[] { "callback_query" }
+                    allowed_updates = new[] { "callback_query", "message" }
                 }, stoppingToken);
 
                 foreach (var update in updates.EnumerateArray())

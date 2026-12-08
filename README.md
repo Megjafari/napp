@@ -50,7 +50,7 @@ Napp has no login yet, so keep it on a private network.
 
 - [x] Job search with filters
 - [x] AI matching
-- [x] Telegram checklist with the best matches
+- [x] The best matches in Telegram
 - [x] Cover letter drafts and tailored CVs
 - [x] Application tracking
 - [ ] Login and backups

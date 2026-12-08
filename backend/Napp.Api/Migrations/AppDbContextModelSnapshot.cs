@@ -85,6 +85,9 @@ namespace Napp.Api.Migrations
                     b.Property<DateTimeOffset>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("SeniorQuote")
                         .HasColumnType("text");
 

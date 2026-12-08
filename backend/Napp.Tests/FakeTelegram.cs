@@ -9,6 +9,7 @@ namespace Napp.Tests;
 public class FakeTelegram : HttpMessageHandler
 {
     public List<(string Method, JsonElement Body)> Calls { get; } = [];
+    public string? FailingMethod { get; set; }
     public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
     public TelegramClient CreateClient(string token = "1:token") => new(
@@ -20,6 +21,6 @@ public class FakeTelegram : HttpMessageHandler
         Assert.StartsWith("/bot1:token/", request.RequestUri!.AbsolutePath);
         var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
         Calls.Add((request.RequestUri.Segments[^1], body));
-        return new HttpResponseMessage(Status) { Content = JsonContent.Create(new { result = true }) };
+        return new HttpResponseMessage(Calls[^1].Method == FailingMethod ? HttpStatusCode.BadRequest : Status) { Content = JsonContent.Create(new { result = true }) };
     }
 }

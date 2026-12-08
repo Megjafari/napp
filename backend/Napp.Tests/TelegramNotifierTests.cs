@@ -11,7 +11,7 @@ public class TelegramNotifierTests : DatabaseTest
     private List<string> Messages => telegram.Calls.Select(call => call.Body.GetProperty("text").GetString()!).ToList();
 
     [Fact]
-    public async Task Sends_each_good_match_once()
+    public async Task Sends_one_message_for_new_good_matches()
     {
         await SaveJobs(70, 100, 69, null);
 
@@ -19,13 +19,12 @@ public class TelegramNotifierTests : DatabaseTest
         await Notify();
 
         var message = Assert.Single(Messages);
-        Assert.Contains("1. 100 %", message);
-        Assert.Contains("2. 70 %", message);
-        Assert.DoesNotContain("3.", message);
+        Assert.Contains("100 % match", message);
+        Assert.Contains("2 jobb att gå igenom", message);
     }
 
     [Fact]
-    public async Task Creates_a_checklist_and_escapes_the_ad()
+    public async Task Creates_a_card_and_escapes_the_ad()
     {
         var job = CreateJob();
         job.Title = "C# <Developer>";
@@ -40,21 +39,12 @@ public class TelegramNotifierTests : DatabaseTest
 
         await Notify();
 
-        Assert.Contains("C# &lt;Developer&gt;</a>", Messages.Single());
-        Assert.Contains("Saknar: Go &amp; Rust", Messages.Single());
-        var button = telegram.Calls.Single().Body.GetProperty("reply_markup").GetProperty("inline_keyboard")[0][0];
-        Assert.Equal("[  ] 1. C# <Developer>", button.GetProperty("text").GetString());
-        Assert.Equal($"select:{job.Id}", button.GetProperty("callback_data").GetString());
-    }
-
-    [Fact]
-    public async Task Splits_many_jobs_into_several_lists()
-    {
-        await SaveJobs(Enumerable.Repeat<int?>(90, 11).ToArray());
-
-        await Notify();
-
-        Assert.Equal(2, Messages.Count);
+        Assert.Contains("<b>C# &lt;Developer&gt;</b>", Messages.Single());
+        Assert.Contains("<b>Du har</b>\nC#", Messages.Single());
+        Assert.Contains("<b>Du saknar</b>\nGo &amp; Rust", Messages.Single());
+        var buttons = telegram.Calls.Single().Body.GetProperty("reply_markup").GetProperty("inline_keyboard")[0];
+        Assert.Equal($"skip:{job.Id}", buttons[0].GetProperty("callback_data").GetString());
+        Assert.Equal($"select:{job.Id}", buttons[1].GetProperty("callback_data").GetString());
     }
 
     [Fact]
@@ -82,7 +72,7 @@ public class TelegramNotifierTests : DatabaseTest
 
         await Notify(aiUrl: "");
 
-        Assert.Contains("2. <a", Assert.Single(Messages));
+        Assert.Contains("2 jobb", Assert.Single(Messages));
     }
 
     [Fact]
@@ -111,8 +101,8 @@ public class TelegramNotifierTests : DatabaseTest
     private Task Notify(bool requested = false, bool failed = false, string token = "1:token", string aiUrl = "http://ai") =>
         new TelegramNotifier(
             telegram.CreateClient(token),
-            Db,
-            new AiClient(new HttpClient(), Options.Create(new AiOptions { BaseUrl = aiUrl, Model = "test" })))
+            new JobCards(Db, new AiClient(new HttpClient(), Options.Create(new AiOptions { BaseUrl = aiUrl, Model = "test" }))),
+            Db)
         .NotifyAsync(requested, failed, CancellationToken.None);
 
     private async Task SaveJobs(params int?[] scores)

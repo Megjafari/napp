@@ -9,7 +9,7 @@ Napp does that reading. It finds jobs, works out which ones fit and helps prepar
 1. **Search.** Every night at 01:00, Napp gets new ads from the Swedish Public Employment Service's open API. You choose which counties to search and whether to include remote jobs.
 2. **Filter.** Simple rules throw out the obvious misses, like senior roles and ads asking for three or more years of experience. In one early run, 469 ads became 57.
 3. **Match.** A local AI reads what's left and compares it with your profile. Each job gets a score.
-4. **Choose.** Jobs that score 70% or more show up in Telegram as a checklist. Tick the ones you like.
+4. **Choose.** Jobs that score 70% or more show up in Telegram, one at a time in a single message. Choose the ones you like and skip the rest.
 5. **Prepare.** The AI drafts a cover letter and adjusts your CV for each one.
 6. **Apply.** Read it, fix it, save it as a PDF and send it.
 
