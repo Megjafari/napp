@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import Filter from './Filter'
-import { getJson, type Profile as ProfileData } from './api'
+import { getJson, type Profile as ProfileData, type SearchStatus } from './api'
+import Progress from './Progress'
 
 const template = `# Om mig
 Kort om vem jag är
@@ -27,12 +28,12 @@ Sådant jag vill slippa
 - Svenska, engelska`
 
 type Props = {
-  searching: boolean
+  search: SearchStatus
   searchFailed: boolean
   onSearch: () => void
 }
 
-export default function Profile({ searching, searchFailed, onSearch }: Props) {
+export default function Profile({ search, searchFailed, onSearch }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [content, setContent] = useState<string>()
   const [failed, setFailed] = useState(false)
@@ -137,11 +138,12 @@ export default function Profile({ searching, searchFailed, onSearch }: Props) {
         <h3>Sök och matcha</h3>
         <p className="muted">Napp söker varje natt kl. 01. Du kan också starta nu med det du har sparat.</p>
         <div className="actions">
-          <button type="button" className="button" disabled={searching} onClick={onSearch}>
-            {searching ? 'Söker och matchar …' : 'Sök och matcha'}
+          <button type="button" className="button" disabled={search.isRunning} onClick={onSearch}>
+            Sök och matcha
           </button>
           <span role="status">{searchFailed && 'Sökningen kunde inte starta. Försök igen.'}</span>
         </div>
+        <Progress search={search} />
       </section>
     </article>
   )

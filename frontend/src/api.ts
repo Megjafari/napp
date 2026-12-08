@@ -22,6 +22,12 @@ export type Requirement = {
   profileLine: string | null
 }
 
+export type SearchStatus = {
+  isRunning: boolean
+  matched: number
+  total: number
+}
+
 export type SearchFilter = {
   regions: string[]
   includeRemote: boolean

@@ -9,6 +9,8 @@ public class SearchSchedule
     private readonly SemaphoreSlim requests = new(0);
 
     public bool IsRunning { get; private set; }
+    public int Matched { get; private set; }
+    public int Total { get; private set; }
 
     public void SearchNow()
     {
@@ -34,7 +36,16 @@ public class SearchSchedule
     public void Finish()
     {
         lock (sync)
+        {
             IsRunning = false;
+            Report(0, 0);
+        }
+    }
+
+    public void Report(int matched, int total)
+    {
+        Matched = matched;
+        Total = total;
     }
 
     public static DateTimeOffset NextNight(DateTimeOffset now)

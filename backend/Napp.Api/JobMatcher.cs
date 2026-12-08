@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Napp.Api;
 
-public partial class JobMatcher(AppDbContext db, AiClient ai, ILogger<JobMatcher> logger)
+public partial class JobMatcher(AppDbContext db, AiClient ai, SearchSchedule schedule, ILogger<JobMatcher> logger)
 {
     private const string Instructions = """
         Du läser en jobbannons och jämför kraven med en profil. Profilens rader har nummer.
@@ -52,17 +52,16 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, ILogger<JobMatcher
         if (!ai.IsConfigured)
             return;
 
-        while (true)
+        for (var matched = 0; ; matched++)
         {
             var startedAt = DateTimeOffset.UtcNow;
             var profile = await db.Profiles.AsNoTracking().SingleAsync(ct);
             if (string.IsNullOrWhiteSpace(profile.Content))
                 return;
 
-            var job = await db.Jobs
-                .Where(job => job.IsActive && (job.MatchedAt == null || job.MatchedAt < profile.UpdatedAt))
-                .OrderByDescending(job => job.PublishedAt)
-                .FirstOrDefaultAsync(ct);
+            var pending = db.Jobs.Where(job => job.IsActive && (job.MatchedAt == null || job.MatchedAt < profile.UpdatedAt));
+            schedule.Report(matched, matched + await pending.CountAsync(ct));
+            var job = await pending.OrderByDescending(job => job.PublishedAt).FirstOrDefaultAsync(ct);
             if (job is null)
                 return;
 

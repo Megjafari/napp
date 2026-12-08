@@ -60,7 +60,7 @@ app.MapPut("/api/filter", async (SearchFilter filter, AppDbContext db) =>
     return Results.NoContent();
 });
 
-app.MapGet("/api/search", (SearchSchedule schedule) => new { schedule.IsRunning });
+app.MapGet("/api/search", (SearchSchedule schedule) => new { schedule.IsRunning, schedule.Matched, schedule.Total });
 
 app.MapPost("/api/search", (SearchSchedule schedule) =>
 {

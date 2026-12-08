@@ -22,6 +22,7 @@ public class JobMatcherTests : DatabaseTest
         """;
 
     private readonly FakeAi ai = new();
+    private readonly SearchSchedule schedule = new();
 
     [Fact]
     public async Task Keeps_only_what_the_ad_and_profile_say()
@@ -80,6 +81,7 @@ public class JobMatcherTests : DatabaseTest
         await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
 
         Assert.Equal(2, ai.Requests);
+        Assert.Equal((2, 2), (schedule.Matched, schedule.Total));
         Assert.All(await Db.Jobs.ToListAsync(), job => Assert.Null(job.MatchScore));
     }
 
@@ -111,6 +113,7 @@ public class JobMatcherTests : DatabaseTest
     private JobMatcher CreateMatcher(string baseUrl = "http://ai") => new(
         Db,
         new AiClient(new HttpClient(ai), Options.Create(new AiOptions { BaseUrl = baseUrl, Model = "test" })),
+        schedule,
         NullLogger<JobMatcher>.Instance);
 
     private async Task Save(string content, bool addJob = true)
