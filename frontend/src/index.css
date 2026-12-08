@@ -217,6 +217,14 @@ legend {
   color: var(--text);
 }
 
+.search-now {
+  display: grid;
+  gap: 12px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
 .profile-link {
   justify-self: start;
   color: var(--accent);

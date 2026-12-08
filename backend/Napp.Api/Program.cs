@@ -14,8 +14,8 @@ builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
 builder.Services.AddHttpClient<AiClient>(http => http.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddScoped<JobImporter>();
 builder.Services.AddScoped<JobMatcher>();
-builder.Services.AddHostedService<JobImportService>();
-builder.Services.AddHostedService<JobMatchService>();
+builder.Services.AddSingleton<SearchSchedule>();
+builder.Services.AddHostedService<JobSearchService>();
 
 var app = builder.Build();
 
@@ -58,6 +58,14 @@ app.MapPut("/api/filter", async (SearchFilter filter, AppDbContext db) =>
     db.SearchFilters.Update(filter);
     await db.SaveChangesAsync();
     return Results.NoContent();
+});
+
+app.MapGet("/api/search", (SearchSchedule schedule) => new { schedule.IsRunning });
+
+app.MapPost("/api/search", (SearchSchedule schedule) =>
+{
+    schedule.SearchNow();
+    return Results.Accepted();
 });
 
 app.Run();

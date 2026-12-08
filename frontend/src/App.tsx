@@ -12,15 +12,37 @@ export default function App() {
   const selectedId = useSyncExternalStore(subscribe, () => window.location.hash.slice(1))
   const [jobs, setJobs] = useState<JobSummary[]>()
   const [failed, setFailed] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchFailed, setSearchFailed] = useState(false)
   const [query, setQuery] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
-    getJson<JobSummary[]>('/api/jobs', controller.signal)
-      .then(setJobs)
-      .catch(() => !controller.signal.aborted && setFailed(true))
-    return () => controller.abort()
-  }, [])
+    const load = () =>
+      Promise.all([
+        getJson<JobSummary[]>('/api/jobs', controller.signal),
+        getJson<{ isRunning: boolean }>('/api/search', controller.signal),
+      ])
+        .then(([jobs, search]) => {
+          setJobs(jobs)
+          setSearching(search.isRunning)
+          setFailed(false)
+        })
+        .catch(() => !controller.signal.aborted && setFailed(true))
+
+    load()
+    const timer = searching ? setInterval(load, 10_000) : undefined
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+    }
+  }, [searching])
+
+  async function searchNow() {
+    const response = await fetch('/api/search', { method: 'POST' }).catch(() => undefined)
+    setSearchFailed(!response?.ok)
+    if (response?.ok) setSearching(true)
+  }
 
   const visible = jobs?.filter((job) =>
     `${job.title} ${job.employer}`.toLowerCase().includes(query.trim().toLowerCase()),
@@ -45,7 +67,7 @@ export default function App() {
             onChange={(event) => setQuery(event.target.value)}
           />
           <p className="muted" role="status">
-            {visible ? `${visible.length} jobb` : !failed && 'Hämtar jobb …'}
+            {visible ? `${visible.length} jobb${searching ? ' · Söker och matchar …' : ''}` : !failed && 'Hämtar jobb …'}
           </p>
         </header>
         {failed && <p role="alert">Jobben kunde inte hämtas. Ladda om sidan.</p>}
@@ -63,7 +85,7 @@ export default function App() {
       </aside>
       <main>
         {!selectedId && <p className="muted empty">Välj ett jobb i listan</p>}
-        {selectedId === 'profil' && <Profile />}
+        {selectedId === 'profil' && <Profile searching={searching} searchFailed={searchFailed} onSearch={searchNow} />}
         {selectedId && selectedId !== 'profil' && <JobDetail key={selectedId} id={selectedId} />}
       </main>
     </div>

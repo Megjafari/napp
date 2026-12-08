@@ -28,7 +28,7 @@ public class JobMatcherTests : DatabaseTest
     {
         await Save("# Kan bra\n- C#");
 
-        await CreateMatcher().MatchAsync(CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
 
         var job = await Db.Jobs.AsNoTracking().SingleAsync();
         Assert.Equal(["C#", "ASP.NET Core", ".NET"], job.Requirements.Select(requirement => requirement.Name));
@@ -51,7 +51,7 @@ public class JobMatcherTests : DatabaseTest
         await Save("- C#", addJob: false);
         ai.Answer = $$"""{ "requirements": [], "seniorQuote": "{{quote}}" }""";
 
-        await CreateMatcher().MatchAsync(CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
 
         Assert.Equal(isSenior, job.SeniorQuote != null);
     }
@@ -60,12 +60,12 @@ public class JobMatcherTests : DatabaseTest
     public async Task Matches_again_only_when_the_profile_changes()
     {
         await Save("- C#");
-        await CreateMatcher().MatchAsync(CancellationToken.None);
-        await CreateMatcher().MatchAsync(CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
         Assert.Equal(1, ai.Requests);
 
         await Save("- Java", addJob: false);
-        await CreateMatcher().MatchAsync(CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
         Assert.Equal(2, ai.Requests);
     }
 
@@ -77,7 +77,7 @@ public class JobMatcherTests : DatabaseTest
         await Db.SaveChangesAsync();
         ai.Answer = "{ broken";
 
-        await CreateMatcher().MatchAsync(CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
 
         Assert.Equal(2, ai.Requests);
         Assert.All(await Db.Jobs.ToListAsync(), job => Assert.Null(job.MatchScore));
@@ -88,10 +88,10 @@ public class JobMatcherTests : DatabaseTest
     {
         await Save("- C#");
         ai.Status = HttpStatusCode.ServiceUnavailable;
-        await Assert.ThrowsAsync<HttpRequestException>(() => CreateMatcher().MatchAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None));
 
         ai.Status = HttpStatusCode.OK;
-        await CreateMatcher().MatchAsync(CancellationToken.None);
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
 
         Assert.NotNull((await Db.Jobs.SingleAsync()).MatchScore);
     }
@@ -103,7 +103,7 @@ public class JobMatcherTests : DatabaseTest
     {
         await Save(profile);
 
-        await CreateMatcher(baseUrl).MatchAsync(CancellationToken.None);
+        await CreateMatcher(baseUrl).MatchAsync(TimeSpan.Zero, CancellationToken.None);
 
         Assert.Equal(0, ai.Requests);
     }

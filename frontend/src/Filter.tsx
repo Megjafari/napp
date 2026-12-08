@@ -54,7 +54,7 @@ export default function Filter() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(filter),
       })
-      setMessage(response.ok ? 'Sparat. Används vid nästa sökning.' : 'Filtret kunde inte sparas. Försök igen.')
+      setMessage(response.ok ? 'Sparat. Används i natt eller när du trycker på Sök och matcha.' : 'Filtret kunde inte sparas. Försök igen.')
     } catch {
       setMessage('Filtret kunde inte sparas. Försök igen.')
     }

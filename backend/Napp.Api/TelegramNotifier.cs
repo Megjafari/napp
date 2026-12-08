@@ -7,7 +7,7 @@ public class TelegramNotifier(HttpClient http, IOptions<TelegramOptions> options
 {
     private const int MaxMessages = 10;
 
-    public async Task NotifyAsync(CancellationToken ct)
+    public async Task NotifyAsync(bool silent, CancellationToken ct)
     {
         if (options.Value is not { BotToken.Length: > 0, ChatId.Length: > 0 })
             return;
@@ -16,7 +16,7 @@ public class TelegramNotifier(HttpClient http, IOptions<TelegramOptions> options
 
         if (jobs.Count > MaxMessages)
         {
-            await SendAsync(new { chat_id = options.Value.ChatId, text = $"🎣 {jobs.Count} nya jobb i Napp!" }, ct);
+            await SendAsync(new { chat_id = options.Value.ChatId, text = $"🎣 {jobs.Count} nya jobb i Napp!", disable_notification = silent }, ct);
             jobs.ForEach(job => job.NotifiedAt = DateTimeOffset.UtcNow);
             await db.SaveChangesAsync(ct);
             return;
@@ -24,16 +24,17 @@ public class TelegramNotifier(HttpClient http, IOptions<TelegramOptions> options
 
         foreach (var job in jobs)
         {
-            await SendAsync(CreateMessage(job), ct);
+            await SendAsync(CreateMessage(job, silent), ct);
             job.NotifiedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(ct);
         }
     }
 
-    private object CreateMessage(Job job) => new
+    private object CreateMessage(Job job, bool silent) => new
     {
         chat_id = options.Value.ChatId,
         text = $"🎣 Du har fått napp!\n\n{job.Title}\n{job.Employer}\n{job.City}",
+        disable_notification = silent,
         reply_markup = new { inline_keyboard = new[] { new[] { new { text = "Öppna annonsen", url = job.Url } } } }
     };
 
