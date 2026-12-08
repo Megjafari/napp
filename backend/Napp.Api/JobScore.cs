@@ -2,6 +2,8 @@ namespace Napp.Api;
 
 public static class JobScore
 {
+    public const int GoodMatch = 70;
+
     private const int MinRequirements = 3;
     private const int MaxSeniorScore = 30;
 

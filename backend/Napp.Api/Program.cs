@@ -16,6 +16,7 @@ builder.Services.AddScoped<JobImporter>();
 builder.Services.AddScoped<JobMatcher>();
 builder.Services.AddScoped<TelegramNotifier>();
 builder.Services.AddScoped<TelegramBot>();
+builder.Services.AddScoped<JobCards>();
 builder.Services.AddScoped<LetterWriter>();
 builder.Services.AddScoped<CvTailor>();
 builder.Services.AddSingleton<SearchSchedule>();

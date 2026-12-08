@@ -11,81 +11,95 @@ public class TelegramBotTests : DatabaseTest
     private readonly FakeTelegram telegram = new();
 
     [Fact]
-    public async Task Selects_and_deselects_a_job()
+    public async Task Goes_through_jobs_in_one_message()
     {
-        var job = await SaveJob();
+        await SaveJobs(90, 80, 69);
 
-        await Press($"select:{job.Id}", job.Id);
-        Assert.True(await IsSelected());
-        Assert.Equal(["editMessageReplyMarkup", "answerCallbackQuery"], telegram.Calls.Select(call => call.Method));
-        Assert.Contains($"deselect:{job.Id}", telegram.Calls[0].Body.ToString());
+        await Press("select:1");
+        Assert.Equal("editMessageText", telegram.Calls[0].Method);
+        Assert.Contains("80 % match", Text(0));
 
-        await Press($"deselect:{job.Id}", job.Id);
-        Assert.False(await IsSelected());
-    }
+        await Press("skip:2");
+        Assert.Contains("Du har valt", Text(2));
+        Assert.Equal([1], await Db.Jobs.Where(job => job.IsSelected).Select(job => job.Id).ToListAsync());
 
-    [Fact]
-    public async Task Pressing_twice_keeps_the_job_selected()
-    {
-        var job = await SaveJob();
-        await Press($"select:{job.Id}", job.Id);
-
-        telegram.Status = HttpStatusCode.BadRequest;
-        await Assert.ThrowsAsync<HttpRequestException>(() => Press($"select:{job.Id}", job.Id));
-
-        Assert.True(await IsSelected());
-        Assert.Equal("answerCallbackQuery", telegram.Calls[^1].Method);
+        await Press("back");
+        Assert.Contains("80 % match", Text(4));
     }
 
     [Fact]
     public async Task Prepares_selected_jobs()
     {
-        var job = await SaveJob();
+        await SaveJobs(90);
 
-        await Press("prepare", job.Id);
-        Assert.Contains("Inget nytt", telegram.Calls[^1].Body.GetProperty("text").GetString());
+        await Press("prepare");
+        Assert.Contains("Inget nytt", Text(1));
 
-        await Press($"select:{job.Id}", job.Id);
-        await Press("prepare", job.Id);
-        Assert.Contains("1 jobb", telegram.Calls[^1].Body.GetProperty("text").GetString());
-        Assert.NotNull(await Db.Jobs.Select(saved => saved.LetterRequestedAt).SingleAsync());
+        await Press("select:1");
+        await Press("prepare");
+        Assert.Contains("Förbereder 1 jobb", Text(5));
+        Assert.NotNull(await Db.Jobs.Select(job => job.LetterRequestedAt).SingleAsync());
+    }
+
+    [Fact]
+    public async Task Pressing_twice_changes_nothing()
+    {
+        await SaveJobs(90, 80);
+        await Press("select:1");
+
+        telegram.FailingMethod = "editMessageText";
+        await Press("select:1");
+
+        Assert.Equal("answerCallbackQuery", telegram.Calls[^1].Method);
+        Assert.Equal(1, await Db.Jobs.CountAsync(job => job.IsSelected));
+    }
+
+    [Fact]
+    public async Task Shows_jobs_on_command()
+    {
+        await SaveJobs(90);
+
+        await Handle(new { update_id = 1, message = new { message_id = 1, chat = new { id = 1 }, text = "/jobb" } });
+
+        Assert.Equal("sendMessage", telegram.Calls.Single().Method);
+        Assert.Contains("90 % match", Text(0));
     }
 
     [Fact]
     public async Task Ignores_other_chats()
     {
-        var job = await SaveJob();
+        await SaveJobs(90);
 
-        await Press($"select:{job.Id}", job.Id, chat: 2);
+        await Press("select:1", chat: 2);
 
-        Assert.False(await IsSelected());
+        Assert.False(await Db.Jobs.AnyAsync(job => job.IsSelected));
         Assert.Empty(telegram.Calls);
     }
 
-    private async Task<Job> SaveJob()
+    private string Text(int call) => telegram.Calls[call].Body.GetProperty("text").GetString()!;
+
+    private async Task SaveJobs(params int[] scores)
     {
-        var job = CreateJob();
-        Db.Jobs.Add(job);
+        for (var i = 0; i < scores.Length; i++)
+        {
+            var job = CreateJob(i.ToString());
+            job.Id = i + 1;
+            job.MatchScore = scores[i];
+            Db.Jobs.Add(job);
+        }
         await Db.SaveChangesAsync();
-        return job;
+        Db.ChangeTracker.Clear();
     }
 
-    private Task<bool> IsSelected() => Db.Jobs.Select(job => job.IsSelected).SingleAsync();
+    private Task Press(string data, long chat = 1) => Handle(new
+    {
+        update_id = 1,
+        callback_query = new { id = "1", data, message = new { message_id = 1, chat = new { id = chat } } }
+    });
 
-    private Task Press(string data, int jobId, long chat = 1) =>
-        new TelegramBot(telegram.CreateClient(), Db, new AiClient(new HttpClient(), Options.Create(new AiOptions { BaseUrl = "http://ai", Model = "test" }))).HandleAsync(JsonSerializer.SerializeToElement(new
-        {
-            update_id = 1,
-            callback_query = new
-            {
-                id = "1",
-                data,
-                message = new
-                {
-                    message_id = 1,
-                    chat = new { id = chat },
-                    reply_markup = new { inline_keyboard = new[] { new[] { new { text = "Job", callback_data = $"select:{jobId}" } } } }
-                }
-            }
-        }), CancellationToken.None);
+    private Task Handle(object update)
+    {
+        var ai = new AiClient(new HttpClient(), Options.Create(new AiOptions { BaseUrl = "http://ai", Model = "test" }));
+        return new TelegramBot(telegram.CreateClient(), new JobCards(Db, ai), ai).HandleAsync(JsonSerializer.SerializeToElement(update), CancellationToken.None);
+    }
 }
