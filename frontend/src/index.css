@@ -246,6 +246,10 @@ progress {
   font-weight: 600;
 }
 
+.apply {
+  margin: 20px 0 28px;
+}
+
 .letter {
   display: grid;
   gap: 12px;

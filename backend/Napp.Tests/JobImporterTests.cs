@@ -18,6 +18,9 @@ public class JobImporterTests : DatabaseTest
         Assert.Equal(0, await importer.ImportAsync(CancellationToken.None));
 
         var job = await Db.Jobs.SingleAsync(job => job.ExternalId == "0");
+        Assert.Equal("https://example.com/apply", job.ApplyUrl);
+        Assert.Equal("job@example.com", job.ApplyEmail);
+        Assert.Null((await Db.Jobs.SingleAsync(other => other.ExternalId == "1")).ApplyUrl);
         Assert.Equal("Göteborg", job.City);
         Assert.Equal(new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero), job.PublishedAt);
     }
@@ -79,7 +82,8 @@ public class JobImporterTests : DatabaseTest
                     publication_date = "2026-12-08T11:00:00",
                     employer = new { name = "Example" },
                     workplace_address = new { municipality = "Göteborg" },
-                    description = new { text = "C#" }
+                    description = new { text = "C#" },
+                    application_details = new { url = id == 0 ? "https://example.com/apply" : "javascript:alert(1)", email = "job@example.com" }
                 });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { hits }) });
         }

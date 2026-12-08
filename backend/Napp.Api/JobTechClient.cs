@@ -61,9 +61,14 @@ public class JobTechClient(HttpClient http, IOptions<JobTechOptions> options)
         City = hit.WorkplaceAddress?.Municipality,
         Description = hit.Description?.Text ?? "",
         Url = hit.WebpageUrl,
+        ApplyUrl = GetWebUrl(hit.ApplicationDetails?.Url),
+        ApplyEmail = hit.ApplicationDetails?.Email,
         PublishedAt = new DateTimeOffset(hit.PublicationDate, Stockholm.GetUtcOffset(hit.PublicationDate)).ToUniversalTime(),
         FirstSeenAt = DateTimeOffset.UtcNow
     };
+
+    private static string? GetWebUrl(string? text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme is ("http" or "https") ? url.AbsoluteUri : null;
 
     private record SearchResponse(List<Hit> Hits);
 
@@ -74,11 +79,14 @@ public class JobTechClient(HttpClient http, IOptions<JobTechOptions> options)
         DateTime PublicationDate,
         Employer? Employer,
         Address? WorkplaceAddress,
-        Description? Description);
+        Description? Description,
+        ApplicationDetails? ApplicationDetails);
 
     private record Employer(string? Name);
 
     private record Address(string? Municipality);
+
+    private record ApplicationDetails(string? Url, string? Email);
 
     private record Description(string? Text);
 }

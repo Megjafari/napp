@@ -11,12 +11,17 @@ public class JobImporter(AppDbContext db, JobTechClient client)
         var ids = jobs.Select(job => job.ExternalId).ToList();
         var known = await db.Jobs
             .Where(job => ids.Contains(job.ExternalId))
-            .Select(job => job.ExternalId)
-            .ToHashSetAsync(ct);
+            .ToDictionaryAsync(job => job.ExternalId, ct);
 
         await db.Jobs.ExecuteUpdateAsync(update => update.SetProperty(job => job.IsActive, job => ids.Contains(job.ExternalId)), ct);
 
-        var newJobs = jobs.Where(job => !known.Contains(job.ExternalId)).ToList();
+        foreach (var job in jobs)
+        {
+            if (known.TryGetValue(job.ExternalId, out var saved))
+                (saved.ApplyUrl, saved.ApplyEmail) = (job.ApplyUrl, job.ApplyEmail);
+        }
+
+        var newJobs = jobs.Where(job => !known.ContainsKey(job.ExternalId)).ToList();
         db.Jobs.AddRange(newJobs);
         await db.SaveChangesAsync(ct);
         return newJobs.Count;

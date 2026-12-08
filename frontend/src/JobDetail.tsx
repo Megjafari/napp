@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatMeta, getJson, type Job } from './api'
+import Apply from './Apply'
 import Letter from './Letter'
 import Match from './Match'
 
@@ -34,9 +35,7 @@ export default function JobDetail({ id }: { id: string }) {
         <>
           <h2>{job.title}</h2>
           <p className="muted">{formatMeta(job)}</p>
-          <a className="button" href={job.url} target="_blank" rel="noreferrer">
-            Öppna hos Arbetsförmedlingen
-          </a>
+          <Apply job={job} onChanged={() => setVersion((current) => current + 1)} />
           <Letter job={job} onRequested={() => setVersion((current) => current + 1)} />
           <Match job={job} />
           <div className="description">
