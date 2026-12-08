@@ -54,6 +54,18 @@ Kort om dig
 
 ### Utbildning, skola, år`
 
+async function readCv(file: File) {
+  if (/\.(md|txt)$/i.test(file.name)) return file.text()
+  const response = await fetch('/api/profile/cv/pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/pdf' },
+    body: file,
+  })
+  if (!response.ok) throw new Error()
+  const { text }: { text: string } = await response.json()
+  return text
+}
+
 type Props = {
   search: SearchStatus
   searchFailed: boolean
@@ -169,7 +181,7 @@ export default function Profile({ search, searchFailed, onSearch }: Props) {
         <section className="search-now">
           <h3>Mitt CV</h3>
           <p className="muted">AI:n skriver om sammanfattningen och ändrar ordningen för varje jobb. Resten lämnas som det är.</p>
-          <Draft label="Mitt CV" url="/api/profile/cv" text={cv} placeholder={cvTemplate} />
+          <Draft label="Mitt CV" url="/api/profile/cv" text={cv} placeholder={cvTemplate} readFile={readCv} />
         </section>
       )}
       <section className="search-now">

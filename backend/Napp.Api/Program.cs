@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Napp.Api;
+using UglyToad.PdfPig.Core;
+using UglyToad.PdfPig.Exceptions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
@@ -19,6 +21,7 @@ builder.Services.AddScoped<TelegramBot>();
 builder.Services.AddScoped<JobCards>();
 builder.Services.AddScoped<LetterWriter>();
 builder.Services.AddScoped<CvTailor>();
+builder.Services.AddScoped<CvReader>();
 builder.Services.AddSingleton<SearchSchedule>();
 builder.Services.AddHostedService<JobSearchService>();
 builder.Services.AddHostedService<TelegramBotService>();
@@ -66,6 +69,25 @@ app.MapPut("/api/profile/cv", async (TextRequest request, AppDbContext db) =>
 {
     await db.Profiles.ExecuteUpdateAsync(update => update.SetProperty(profile => profile.Cv, request.Text));
     return Results.NoContent();
+});
+
+app.MapPost("/api/profile/cv/pdf", async (HttpRequest request, CvReader reader, CancellationToken ct) =>
+{
+    if (request.ContentType != "application/pdf")
+        return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+
+    using var pdf = new MemoryStream();
+    await request.Body.CopyToAsync(pdf, ct);
+
+    try
+    {
+        var text = await reader.ReadAsync(pdf.ToArray(), ct);
+        return text.Length > 0 ? Results.Ok(new TextRequest(text)) : Results.UnprocessableEntity();
+    }
+    catch (Exception ex) when (ex is PdfDocumentFormatException or PdfDocumentEncryptedException)
+    {
+        return Results.UnprocessableEntity();
+    }
 });
 
 app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
