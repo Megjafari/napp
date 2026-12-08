@@ -52,6 +52,9 @@ namespace Napp.Api.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsSelected")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("MatchScore")
                         .HasColumnType("integer");
 
