@@ -1,7 +1,64 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { formatMeta, getJson, type JobSummary } from './api'
+import JobDetail from './JobDetail'
+
+function subscribe(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
+
 export default function App() {
+  const selectedId = useSyncExternalStore(subscribe, () => window.location.hash.slice(1))
+  const [jobs, setJobs] = useState<JobSummary[]>()
+  const [failed, setFailed] = useState(false)
+  const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getJson<JobSummary[]>('/api/jobs', controller.signal)
+      .then(setJobs)
+      .catch(() => !controller.signal.aborted && setFailed(true))
+    return () => controller.abort()
+  }, [])
+
+  const visible = jobs?.filter((job) =>
+    `${job.title} ${job.employer}`.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+
   return (
-    <main>
-      <h1>Napp</h1>
-    </main>
+    <div className={selectedId ? 'layout has-selection' : 'layout'}>
+      <aside>
+        <header>
+          <h1>
+            <img src="/logo.png" alt="" width="36" height="36" />
+            Napp
+          </h1>
+          <input
+            type="search"
+            aria-label="Sök på titel eller företag"
+            placeholder="Sök på titel eller företag"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <p className="muted" role="status">
+            {visible ? `${visible.length} jobb` : !failed && 'Hämtar jobb …'}
+          </p>
+        </header>
+        {failed && <p role="alert">Jobben kunde inte hämtas. Ladda om sidan.</p>}
+        <ul>
+          {visible?.map((job) => (
+            <li key={job.id}>
+              <a href={`#${job.id}`} aria-current={String(job.id) === selectedId || undefined}>
+                <strong>{job.title}</strong>
+                <span className="muted">{formatMeta(job)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <main>
+        {selectedId ? <JobDetail key={selectedId} id={selectedId} /> : <p className="muted empty">Välj ett jobb i listan</p>}
+      </main>
+    </div>
   )
 }
