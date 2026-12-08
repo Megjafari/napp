@@ -12,4 +12,8 @@ public class Job
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
     public DateTimeOffset? NotifiedAt { get; set; }
+    public DateTimeOffset? MatchedAt { get; set; }
+    public int? MatchScore { get; set; }
+    public string? SeniorQuote { get; set; }
+    public List<JobRequirement> Requirements { get; set; } = [];
 }

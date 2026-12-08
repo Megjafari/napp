@@ -10,8 +10,12 @@ builder.Services.AddHttpClient<JobTechClient>(http => http.BaseAddress = new Uri
 builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection("Telegram"));
 builder.Services.AddHttpClient<TelegramNotifier>(http => http.BaseAddress = new Uri("https://api.telegram.org"))
     .RemoveAllLoggers();
+builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
+builder.Services.AddHttpClient<AiClient>(http => http.Timeout = TimeSpan.FromMinutes(5));
 builder.Services.AddScoped<JobImporter>();
+builder.Services.AddScoped<JobMatcher>();
 builder.Services.AddHostedService<JobImportService>();
+builder.Services.AddHostedService<JobMatchService>();
 
 var app = builder.Build();
 
@@ -23,8 +27,9 @@ using (var scope = app.Services.CreateScope())
 app.MapHealthChecks("/api/health");
 
 app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
-    .OrderByDescending(job => job.PublishedAt)
-    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt })
+    .OrderByDescending(job => job.MatchScore ?? -1)
+    .ThenByDescending(job => job.PublishedAt)
+    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore })
     .ToListAsync());
 
 app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
@@ -35,6 +40,7 @@ app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
 app.MapPut("/api/profile", async (Profile profile, AppDbContext db) =>
 {
     profile.Id = 1;
+    profile.UpdatedAt = DateTimeOffset.UtcNow;
     db.Profiles.Update(profile);
     await db.SaveChangesAsync();
     return Results.NoContent();
