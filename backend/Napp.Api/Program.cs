@@ -39,9 +39,12 @@ app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
 
 app.MapPut("/api/profile", async (Profile profile, AppDbContext db) =>
 {
-    profile.Id = 1;
-    profile.UpdatedAt = DateTimeOffset.UtcNow;
-    db.Profiles.Update(profile);
+    var saved = await db.Profiles.SingleAsync();
+    if (saved.Content != profile.Content)
+    {
+        saved.Content = profile.Content;
+        saved.UpdatedAt = DateTimeOffset.UtcNow;
+    }
     await db.SaveChangesAsync();
     return Results.NoContent();
 });
