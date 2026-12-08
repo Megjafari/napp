@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Napp logo: a fishing hook and a briefcase" width="200" />
+</p>
+
 # Napp
 
 My self-hosted assistant for finding LIA placements and junior developer jobs.
