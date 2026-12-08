@@ -17,6 +17,7 @@ builder.Services.AddScoped<JobMatcher>();
 builder.Services.AddScoped<TelegramNotifier>();
 builder.Services.AddScoped<TelegramBot>();
 builder.Services.AddScoped<LetterWriter>();
+builder.Services.AddScoped<CvTailor>();
 builder.Services.AddSingleton<SearchSchedule>();
 builder.Services.AddHostedService<JobSearchService>();
 builder.Services.AddHostedService<TelegramBotService>();
@@ -45,11 +46,22 @@ app.MapPost("/api/jobs/{id:int}/letter", async (int id, AppDbContext db) =>
     await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
         .SetProperty(job => job.IsSelected, true)
         .SetProperty(job => job.Letter, (string?)null)
+        .SetProperty(job => job.Cv, (string?)null)
         .SetProperty(job => job.LetterRequestedAt, DateTimeOffset.UtcNow)) > 0 ? Results.Accepted() : Results.NotFound());
 
-app.MapPut("/api/jobs/{id:int}/letter", async (int id, LetterRequest request, AppDbContext db) =>
+app.MapPut("/api/jobs/{id:int}/letter", async (int id, TextRequest request, AppDbContext db) =>
     await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
         .SetProperty(job => job.Letter, request.Text)) > 0 ? Results.NoContent() : Results.NotFound());
+
+app.MapPut("/api/jobs/{id:int}/cv", async (int id, TextRequest request, AppDbContext db) =>
+    await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
+        .SetProperty(job => job.Cv, request.Text)) > 0 ? Results.NoContent() : Results.NotFound());
+
+app.MapPut("/api/profile/cv", async (TextRequest request, AppDbContext db) =>
+{
+    await db.Profiles.ExecuteUpdateAsync(update => update.SetProperty(profile => profile.Cv, request.Text));
+    return Results.NoContent();
+});
 
 app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
 
@@ -85,4 +97,4 @@ app.MapPost("/api/search", (SearchSchedule schedule) =>
 
 app.Run();
 
-public record LetterRequest(string Text);
+public record TextRequest(string Text);

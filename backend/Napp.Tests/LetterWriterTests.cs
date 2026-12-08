@@ -53,9 +53,12 @@ public class LetterWriterTests : DatabaseTest
         Assert.Contains("gick inte", telegram.Calls.Single().Body.GetProperty("text").GetString());
     }
 
+    private AiClient Client => new(new HttpClient(ai), Options.Create(new AiOptions { BaseUrl = "http://ai", Model = "test" }));
+
     private Task Write() => new LetterWriter(
         Db,
-        new AiClient(new HttpClient(ai), Options.Create(new AiOptions { BaseUrl = "http://ai", Model = "test" })),
+        Client,
+        new CvTailor(Client),
         telegram.CreateClient(),
         NullLogger<LetterWriter>.Instance).WriteAsync(CancellationToken.None);
 
