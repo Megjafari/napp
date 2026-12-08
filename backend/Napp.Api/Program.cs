@@ -19,4 +19,12 @@ using (var scope = app.Services.CreateScope())
 
 app.MapHealthChecks("/api/health");
 
+app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
+    .OrderByDescending(job => job.PublishedAt)
+    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt })
+    .ToListAsync());
+
+app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
+    await db.Jobs.FindAsync(id) is { } job ? Results.Ok(job) : Results.NotFound());
+
 app.Run();
