@@ -7,6 +7,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 builder.Services.Configure<JobTechOptions>(builder.Configuration.GetSection("JobTech"));
 builder.Services.AddHttpClient<JobTechClient>(http => http.BaseAddress = new Uri("https://jobsearch.api.jobtechdev.se/"));
+builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection("Telegram"));
+builder.Services.AddHttpClient<TelegramNotifier>(http => http.BaseAddress = new Uri("https://api.telegram.org"))
+    .RemoveAllLoggers();
 builder.Services.AddScoped<JobImporter>();
 builder.Services.AddHostedService<JobImportService>();
 

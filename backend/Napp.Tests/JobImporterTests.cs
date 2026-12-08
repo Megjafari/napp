@@ -3,31 +3,21 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Napp.Api;
-using Testcontainers.PostgreSql;
 
 namespace Napp.Tests;
 
-public class JobImporterTests : IAsyncLifetime
+public class JobImporterTests : DatabaseTest
 {
-    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
-
-    public Task InitializeAsync() => postgres.StartAsync();
-
-    public Task DisposeAsync() => postgres.DisposeAsync().AsTask();
-
     [Fact]
     public async Task Imports_every_page_and_saves_each_relevant_job_once()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(postgres.GetConnectionString()).Options;
-        await using var db = new AppDbContext(options);
-        await db.Database.MigrateAsync();
         var http = new HttpClient(new FakeJobTech(125)) { BaseAddress = new Uri("https://example.com/") };
-        var importer = new JobImporter(db, new JobTechClient(http, Options.Create(new JobTechOptions())));
+        var importer = new JobImporter(Db, new JobTechClient(http, Options.Create(new JobTechOptions())));
 
         Assert.Equal(120, await importer.ImportAsync(CancellationToken.None));
         Assert.Equal(0, await importer.ImportAsync(CancellationToken.None));
 
-        var job = await db.Jobs.SingleAsync(job => job.ExternalId == "0");
+        var job = await Db.Jobs.SingleAsync(job => job.ExternalId == "0");
         Assert.Equal("Göteborg", job.City);
         Assert.Equal(new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero), job.PublishedAt);
     }
