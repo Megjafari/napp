@@ -47,6 +47,12 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, SearchSchedule sch
         }
         """;
 
+    public async Task<bool> HasPendingAsync(CancellationToken ct)
+    {
+        var profile = await db.Profiles.AsNoTracking().SingleAsync(ct);
+        return ai.IsConfigured && !string.IsNullOrWhiteSpace(profile.Content) && await Pending(profile).AnyAsync(ct);
+    }
+
     public async Task MatchAsync(TimeSpan rest, CancellationToken ct)
     {
         if (!ai.IsConfigured)
@@ -59,7 +65,7 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, SearchSchedule sch
             if (string.IsNullOrWhiteSpace(profile.Content))
                 return;
 
-            var pending = db.Jobs.Where(job => job.IsActive && (job.MatchedAt == null || job.MatchedAt < profile.UpdatedAt));
+            var pending = Pending(profile);
             schedule.Report(matched, matched + await pending.CountAsync(ct));
             var job = await pending.OrderByDescending(job => job.PublishedAt).FirstOrDefaultAsync(ct);
             if (job is null)
@@ -71,6 +77,9 @@ public partial class JobMatcher(AppDbContext db, AiClient ai, SearchSchedule sch
             await Task.Delay(rest, ct);
         }
     }
+
+    private IQueryable<Job> Pending(Profile profile) =>
+        db.Jobs.Where(job => job.IsActive && (job.MatchedAt == null || job.MatchedAt < profile.UpdatedAt));
 
     private async Task MatchAsync(Job job, Profile profile, CancellationToken ct)
     {

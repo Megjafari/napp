@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace Napp.Api;
 
 public class JobSearchService(SearchSchedule schedule, IServiceScopeFactory scopes, ILogger<JobSearchService> logger) : BackgroundService
@@ -6,6 +8,12 @@ public class JobSearchService(SearchSchedule schedule, IServiceScopeFactory scop
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (await HasUnfinishedWorkAsync(stoppingToken))
+        {
+            logger.LogInformation("Continuing an unfinished search");
+            schedule.SearchNow();
+        }
+
         while (true)
         {
             var requested = await schedule.WaitAsync(stoppingToken);
@@ -19,6 +27,21 @@ public class JobSearchService(SearchSchedule schedule, IServiceScopeFactory scop
             await RunAsync<TelegramNotifier>(notifier => notifier.NotifyAsync(requested, failed: !imported || !matched, stoppingToken), stoppingToken);
 
             schedule.Finish();
+        }
+    }
+
+    private async Task<bool> HasUnfinishedWorkAsync(CancellationToken ct)
+    {
+        using var scope = scopes.CreateScope();
+        try
+        {
+            return await scope.ServiceProvider.GetRequiredService<JobMatcher>().HasPendingAsync(ct)
+                || await scope.ServiceProvider.GetRequiredService<JobCards>().New.AnyAsync(ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Could not check for an unfinished search");
+            return false;
         }
     }
 
