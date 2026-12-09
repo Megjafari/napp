@@ -98,6 +98,18 @@ public class JobMatcherTests : DatabaseTest
         Assert.NotNull((await Db.Jobs.SingleAsync()).MatchScore);
     }
 
+    [Fact]
+    public async Task Knows_when_jobs_are_left_to_match()
+    {
+        await Save("- C#");
+        Assert.True(await CreateMatcher().HasPendingAsync(CancellationToken.None));
+        Assert.False(await CreateMatcher("").HasPendingAsync(CancellationToken.None));
+
+        await CreateMatcher().MatchAsync(TimeSpan.Zero, CancellationToken.None);
+
+        Assert.False(await CreateMatcher().HasPendingAsync(CancellationToken.None));
+    }
+
     [Theory]
     [InlineData("", "http://ai")]
     [InlineData("- C#", "")]
