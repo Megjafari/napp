@@ -43,6 +43,18 @@ public class JobImporterTests : DatabaseTest
         Assert.Equal(["0"], await Db.Jobs.Where(job => job.IsActive).Select(job => job.ExternalId).ToListAsync());
     }
 
+    [Fact]
+    public async Task Keeps_old_jobs_when_the_search_is_cut_off()
+    {
+        Db.Jobs.Add(CreateJob("old"));
+        await Db.SaveChangesAsync();
+        var http = new HttpClient(new FakeJobTech(2200)) { BaseAddress = new Uri("https://example.com/") };
+
+        await new JobImporter(Db, new JobTechClient(http, Options.Create(new JobTechOptions()))).ImportAsync(CancellationToken.None);
+
+        Assert.True((await Db.Jobs.SingleAsync(job => job.ExternalId == "old")).IsActive);
+    }
+
     [Theory]
     [InlineData("a,b", true, "a,b|remote")]
     [InlineData("a,b", false, "a,b")]

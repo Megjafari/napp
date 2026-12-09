@@ -7,13 +7,17 @@ public class JobImporter(AppDbContext db, JobTechClient client)
     public async Task<int> ImportAsync(CancellationToken ct)
     {
         var filter = await db.SearchFilters.AsNoTracking().SingleAsync(ct);
-        var jobs = (await client.GetJobsAsync(filter, ct)).Where(JobFilter.IsRelevant).ToList();
+        var (found, isComplete) = await client.GetJobsAsync(filter, ct);
+        var jobs = found.Where(JobFilter.IsRelevant).ToList();
         var ids = jobs.Select(job => job.ExternalId).ToList();
         var known = await db.Jobs
             .Where(job => ids.Contains(job.ExternalId))
             .ToDictionaryAsync(job => job.ExternalId, ct);
 
-        await db.Jobs.ExecuteUpdateAsync(update => update.SetProperty(job => job.IsActive, job => ids.Contains(job.ExternalId)), ct);
+        if (isComplete)
+            await db.Jobs.ExecuteUpdateAsync(update => update.SetProperty(job => job.IsActive, job => ids.Contains(job.ExternalId)), ct);
+        else
+            await db.Jobs.Where(job => ids.Contains(job.ExternalId)).ExecuteUpdateAsync(update => update.SetProperty(job => job.IsActive, true), ct);
 
         foreach (var job in jobs)
         {
