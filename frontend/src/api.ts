@@ -41,12 +41,17 @@ export type SearchFilter = {
   includeRemote: boolean
 }
 
-export type Profile = {
-  content: string
-  cv: string
+export type Cv = {
+  language: string
+  text: string
+  fileName: string | null
 }
 
-export async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
+export type Profile = {
+  content: string
+}
+
+export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`${response.status}`)
   return response.json()

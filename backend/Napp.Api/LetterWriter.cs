@@ -45,11 +45,14 @@ public class LetterWriter(AppDbContext db, AiClient ai, CvTailor tailor, Telegra
                 .FirstOrDefaultAsync(ct) is { } job)
             {
                 var profile = await db.Profiles.AsNoTracking().SingleAsync(ct);
+                var cvs = await db.Cvs.AsNoTracking().Where(cv => cv.Text != "").ToListAsync(ct);
+                var language = CvDocument.GetLanguage(job.Description);
+                var cv = cvs.FirstOrDefault(cv => cv.Language == language) ?? cvs.FirstOrDefault();
 
                 try
                 {
                     job.Letter = await ai.WriteAsync(Instructions, CreateQuestion(job, profile), ct);
-                    job.Cv = await TailorCvAsync(job, profile, ct);
+                    job.Cv = await TailorCvAsync(job, cv?.Text, ct);
                     written.Add(job);
                 }
                 catch (JsonException ex)
@@ -69,19 +72,19 @@ public class LetterWriter(AppDbContext db, AiClient ai, CvTailor tailor, Telegra
         }
     }
 
-    private async Task<string?> TailorCvAsync(Job job, Profile profile, CancellationToken ct)
+    private async Task<string?> TailorCvAsync(Job job, string? cv, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(profile.Cv))
+        if (cv is null)
             return null;
 
         try
         {
-            return await tailor.TailorAsync(profile.Cv, job, ct);
+            return await tailor.TailorAsync(cv, job, ct);
         }
         catch (JsonException ex)
         {
             logger.LogWarning(ex, "Could not tailor the CV for job {JobId}", job.Id);
-            return profile.Cv;
+            return cv;
         }
     }
 

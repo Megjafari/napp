@@ -6,6 +6,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<Profile> Profiles => Set<Profile>();
+    public DbSet<CvDocument> Cvs => Set<CvDocument>();
     public DbSet<SearchFilter> SearchFilters => Set<SearchFilter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

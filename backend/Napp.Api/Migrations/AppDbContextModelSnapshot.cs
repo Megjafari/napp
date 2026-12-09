@@ -23,6 +23,29 @@ namespace Napp.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Napp.Api.CvDocument", b =>
+                {
+                    b.Property<string>("Language")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentType")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("File")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Language");
+
+                    b.ToTable("Cvs");
+                });
+
             modelBuilder.Entity("Napp.Api.Job", b =>
                 {
                     b.Property<int>("Id")
@@ -119,10 +142,6 @@ namespace Napp.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Cv")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -134,8 +153,7 @@ namespace Napp.Api.Migrations
                         new
                         {
                             Id = 1,
-                            Content = "",
-                            Cv = ""
+                            Content = ""
                         });
                 });
 

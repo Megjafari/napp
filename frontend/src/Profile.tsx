@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import Draft from './Draft'
+import CvSlot from './CvSlot'
 import Filter from './Filter'
-import { getJson, type Profile as ProfileData, type SearchStatus } from './api'
+import { getJson, type Cv, type Profile as ProfileData, type SearchStatus } from './api'
 import Progress from './Progress'
 
 const template = `# Om mig
@@ -28,44 +28,6 @@ Sådant jag vill slippa
 # Språk
 - Svenska, engelska`
 
-const cvTemplate = `# Ditt namn
-
-E-post · LinkedIn · GitHub
-
-## Sammanfattning
-
-Kort om dig
-
-## Kompetenser
-
-- Backend: C#, .NET
-
-## Projekt
-
-### Projektets namn
-- Vad du byggde
-
-## Arbetslivserfarenhet
-
-### Roll, företag, år
-- Vad du gjorde
-
-## Utbildning
-
-### Utbildning, skola, år`
-
-async function readCv(file: File) {
-  if (/\.(md|txt)$/i.test(file.name)) return file.text()
-  const response = await fetch('/api/profile/cv/pdf', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/pdf' },
-    body: file,
-  })
-  if (!response.ok) throw new Error()
-  const { text }: { text: string } = await response.json()
-  return text
-}
-
 type Props = {
   search: SearchStatus
   searchFailed: boolean
@@ -74,7 +36,7 @@ type Props = {
 
 export default function Profile({ search, searchFailed, onSearch }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
-  const [cv, setCv] = useState('')
+  const [cvs, setCvs] = useState<Cv[]>([])
   const [content, setContent] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -83,13 +45,17 @@ export default function Profile({ search, searchFailed, onSearch }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     getJson<ProfileData>('/api/profile', controller.signal)
-      .then((profile) => {
-        setContent(profile.content)
-        setCv(profile.cv)
-      })
+      .then((profile) => setContent(profile.content))
       .catch(() => !controller.signal.aborted && setFailed(true))
+    loadCvs(controller.signal)
     return () => controller.abort()
   }, [])
+
+  function loadCvs(signal?: AbortSignal) {
+    getJson<Cv[]>('/api/cvs', signal)
+      .then(setCvs)
+      .catch(() => undefined)
+  }
 
   async function loadFile(file: File) {
     if (!/\.(md|txt)$/i.test(file.name)) {
@@ -180,8 +146,12 @@ export default function Profile({ search, searchFailed, onSearch }: Props) {
       {content !== undefined && (
         <section className="search-now">
           <h3>Mitt CV</h3>
-          <p className="muted">AI:n skriver om sammanfattningen och ändrar ordningen för varje jobb. Resten lämnas som det är.</p>
-          <Draft label="Mitt CV" url="/api/profile/cv" text={cv} placeholder={cvTemplate} readFile={readCv} />
+          <p className="muted">
+            Napp använder CV:t på samma språk som annonsen. Finns bara ett används det. AI:n skriver om sammanfattningen och ändrar
+            ordningen för varje jobb. Resten lämnas som det är.
+          </p>
+          <CvSlot language="sv" title="Svenskt CV" cv={cvs.find((cv) => cv.language === 'sv')} onChanged={() => loadCvs()} />
+          <CvSlot language="en" title="Engelskt CV" cv={cvs.find((cv) => cv.language === 'en')} onChanged={() => loadCvs()} />
         </section>
       )}
       <section className="search-now">
