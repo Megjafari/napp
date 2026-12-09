@@ -417,3 +417,12 @@ h3 {
 .cv-slot p {
   margin: 0;
 }
+
+.warning {
+  margin: 0 0 12px;
+  padding: 12px 12px 12px 32px;
+  border: 1px solid #e0b252;
+  border-radius: 10px;
+  background: #fff6e0;
+  color: #6b4a00;
+}
