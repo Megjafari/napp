@@ -426,3 +426,21 @@ h3 {
   background: #fff6e0;
   color: #6b4a00;
 }
+
+.status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.status select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  font: inherit;
+}
+
+.history {
+  margin: -16px 0 24px;
+}

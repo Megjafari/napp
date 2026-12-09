@@ -12,6 +12,8 @@ public class Job
     public string? ApplyUrl { get; set; }
     public string? ApplyEmail { get; set; }
     public DateTimeOffset? AppliedAt { get; set; }
+    public string? Status { get; set; }
+    public List<StatusChange> StatusHistory { get; set; } = [];
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
     public bool IsActive { get; set; } = true;
@@ -25,4 +27,18 @@ public class Job
     public int? MatchScore { get; set; }
     public string? SeniorQuote { get; set; }
     public List<JobRequirement> Requirements { get; set; } = [];
+
+    public void SetStatus(string? status, DateTimeOffset now)
+    {
+        if (status is null)
+        {
+            (Status, AppliedAt, StatusHistory) = (null, null, []);
+        }
+        else if (status != Status)
+        {
+            Status = status;
+            AppliedAt ??= now;
+            StatusHistory.Add(new StatusChange { Status = status, At = now });
+        }
+    }
 }

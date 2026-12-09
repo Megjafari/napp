@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { formatMeta, getJson, type JobSummary, type SearchStatus } from './api'
+import { formatMeta, getJson, statuses, type JobSummary, type SearchStatus } from './api'
 import JobDetail from './JobDetail'
 import Profile from './Profile'
 import PrintPage from './PrintPage'
@@ -17,6 +17,7 @@ export default function App() {
   const [search, setSearch] = useState<SearchStatus>({ isRunning: false, matched: 0, total: 0 })
   const [searchFailed, setSearchFailed] = useState(false)
   const [query, setQuery] = useState('')
+  const [listVersion, setListVersion] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -38,7 +39,7 @@ export default function App() {
       controller.abort()
       clearInterval(timer)
     }
-  }, [search.isRunning])
+  }, [search.isRunning, listVersion])
 
   async function searchNow() {
     const response = await fetch('/api/search', { method: 'POST' }).catch(() => undefined)
@@ -84,7 +85,7 @@ export default function App() {
                 <strong>{job.title}</strong>
                 <span className="muted">{formatMeta(job)}</span>
                 <span className="score">
-                  {[job.matchScore !== null && `${job.matchScore} % match`, job.appliedAt ? 'Sökt' : job.hasLetter ? 'Brev klart' : job.isSelected && 'Vald'].filter(Boolean).join(' · ')}
+                  {[job.matchScore !== null && `${job.matchScore} % match`, job.status ? statuses[job.status] : job.hasLetter ? 'Brev klart' : job.isSelected && 'Vald'].filter(Boolean).join(' · ')}
                 </span>
               </a>
             </li>
@@ -94,7 +95,7 @@ export default function App() {
       <main>
         {!selectedId && <p className="muted empty">Välj ett jobb i listan</p>}
         {selectedId === 'profil' && <Profile search={search} searchFailed={searchFailed} onSearch={searchNow} />}
-        {selectedId && selectedId !== 'profil' && <JobDetail key={selectedId} id={selectedId} />}
+        {selectedId && selectedId !== 'profil' && <JobDetail key={selectedId} id={selectedId} onChanged={() => setListVersion((current) => current + 1)} />}
       </main>
     </div>
   )

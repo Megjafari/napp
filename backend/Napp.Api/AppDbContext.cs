@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         modelBuilder.Entity<Job>().HasIndex(job => job.ExternalId).IsUnique();
         modelBuilder.Entity<Job>().OwnsMany(job => job.Requirements, requirements => requirements.ToJson());
+        modelBuilder.Entity<Job>().OwnsMany(job => job.StatusHistory, history => history.ToJson());
         modelBuilder.Entity<SearchFilter>().HasData(new SearchFilter { Id = 1, Regions = ["zdoY_6u5_Krt"], IncludeRemote = true });
         modelBuilder.Entity<Profile>().HasData(new Profile { Id = 1, Content = "" });
     }
