@@ -41,7 +41,7 @@ app.MapGet("/api/jobs", (AppDbContext db) => db.Jobs
     .Where(job => job.IsActive || job.AppliedAt != null)
     .OrderByDescending(job => job.MatchScore ?? -1)
     .ThenByDescending(job => job.PublishedAt)
-    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected, HasLetter = job.Letter != null, job.AppliedAt })
+    .Select(job => new { job.Id, job.Title, job.Employer, job.City, job.PublishedAt, job.MatchScore, job.IsSelected, HasLetter = job.Letter != null, job.AppliedAt, job.Status })
     .ToListAsync());
 
 app.MapGet("/api/jobs/{id:int}", async (int id, AppDbContext db) =>
@@ -62,9 +62,17 @@ app.MapPut("/api/jobs/{id:int}/cv", async (int id, TextRequest request, AppDbCon
     await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
         .SetProperty(job => job.Cv, request.Text)) > 0 ? Results.NoContent() : Results.NotFound());
 
-app.MapPut("/api/jobs/{id:int}/applied", (int id, AppDbContext db) => SetAppliedAsync(id, DateTimeOffset.UtcNow, db));
+app.MapPut("/api/jobs/{id:int}/status", async (int id, StatusRequest request, AppDbContext db) =>
+{
+    if (request.Status is { } status && !StatusChange.All.Contains(status))
+        return Results.BadRequest();
+    if (await db.Jobs.FindAsync(id) is not { } job)
+        return Results.NotFound();
 
-app.MapDelete("/api/jobs/{id:int}/applied", (int id, AppDbContext db) => SetAppliedAsync(id, null, db));
+    job.SetStatus(request.Status, DateTimeOffset.UtcNow);
+    await db.SaveChangesAsync();
+    return Results.NoContent();
+});
 
 app.MapGet("/api/cvs", (AppDbContext db) => db.Cvs.OrderByDescending(cv => cv.Language).ToListAsync());
 
@@ -158,8 +166,6 @@ static async Task<CvDocument> GetCvAsync(string language, AppDbContext db)
     return cv;
 }
 
-static async Task<IResult> SetAppliedAsync(int id, DateTimeOffset? appliedAt, AppDbContext db) =>
-    await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update
-        .SetProperty(job => job.AppliedAt, appliedAt)) > 0 ? Results.NoContent() : Results.NotFound();
-
 public record TextRequest(string Text);
+
+public record StatusRequest(string? Status);

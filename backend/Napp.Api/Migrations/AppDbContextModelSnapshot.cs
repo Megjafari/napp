@@ -114,6 +114,9 @@ namespace Napp.Api.Migrations
                     b.Property<string>("SeniorQuote")
                         .HasColumnType("text");
 
+                    b.Property<string>("Status")
+                        .HasColumnType("text");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
@@ -216,7 +219,33 @@ namespace Napp.Api.Migrations
                                 .HasForeignKey("JobId");
                         });
 
+                    b.OwnsMany("Napp.Api.StatusChange", "StatusHistory", b1 =>
+                        {
+                            b1.Property<int>("JobId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTimeOffset>("At");
+
+                            b1.Property<string>("Status")
+                                .IsRequired();
+
+                            b1.HasKey("JobId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Jobs");
+
+                            b1
+                                .ToJson("StatusHistory")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("JobId");
+                        });
+
                     b.Navigation("Requirements");
+
+                    b.Navigation("StatusHistory");
                 });
 #pragma warning restore 612, 618
         }

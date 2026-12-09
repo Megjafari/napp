@@ -8,6 +8,7 @@ export type JobSummary = {
   isSelected: boolean
   hasLetter: boolean
   appliedAt: string | null
+  status: Status | null
 }
 
 export type Job = JobSummary & {
@@ -21,7 +22,17 @@ export type Job = JobSummary & {
   cv: string | null
   seniorQuote: string | null
   requirements: Requirement[]
+  statusHistory: { status: Status; at: string }[]
 }
+
+export const statuses = {
+  applied: 'Sökt',
+  interview: 'Intervju',
+  offer: 'Erbjudande',
+  rejected: 'Avslag',
+}
+
+export type Status = keyof typeof statuses
 
 export type Requirement = {
   name: string
