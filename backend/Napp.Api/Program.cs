@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Napp.Api;
+using System.Text;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Exceptions;
 
@@ -65,30 +66,53 @@ app.MapPut("/api/jobs/{id:int}/applied", (int id, AppDbContext db) => SetApplied
 
 app.MapDelete("/api/jobs/{id:int}/applied", (int id, AppDbContext db) => SetAppliedAsync(id, null, db));
 
-app.MapPut("/api/profile/cv", async (TextRequest request, AppDbContext db) =>
+app.MapGet("/api/cvs", (AppDbContext db) => db.Cvs.OrderByDescending(cv => cv.Language).ToListAsync());
+
+app.MapPut("/api/cvs/{language:regex(^(sv|en)$)}", async (string language, TextRequest request, AppDbContext db) =>
 {
-    await db.Profiles.ExecuteUpdateAsync(update => update.SetProperty(profile => profile.Cv, request.Text));
+    var cv = await GetCvAsync(language, db);
+    cv.Text = request.Text;
+    await db.SaveChangesAsync();
     return Results.NoContent();
 });
 
-app.MapPost("/api/profile/cv/pdf", async (HttpRequest request, CvReader reader, CancellationToken ct) =>
+app.MapPost("/api/cvs/{language:regex(^(sv|en)$)}/file", async (string language, string name, HttpRequest request, CvReader reader, AppDbContext db, CancellationToken ct) =>
 {
-    if (request.ContentType != "application/pdf")
+    if (request.ContentType is not ("application/pdf" or "text/plain"))
         return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
 
-    using var pdf = new MemoryStream();
-    await request.Body.CopyToAsync(pdf, ct);
+    using var file = new MemoryStream();
+    await request.Body.CopyToAsync(file, ct);
 
+    string text;
     try
     {
-        var text = await reader.ReadAsync(pdf.ToArray(), ct);
-        return text.Length > 0 ? Results.Ok(new TextRequest(text)) : Results.UnprocessableEntity();
+        text = request.ContentType == "text/plain" ? Encoding.UTF8.GetString(file.ToArray()).Trim() : await reader.ReadAsync(file.ToArray(), ct);
     }
     catch (Exception ex) when (ex is PdfDocumentFormatException or PdfDocumentEncryptedException)
     {
         return Results.UnprocessableEntity();
     }
+    if (text.Length == 0)
+        return Results.UnprocessableEntity();
+
+    var cv = await GetCvAsync(language, db);
+    (cv.Text, cv.FileName, cv.File, cv.ContentType) = (text, Path.GetFileName(name), file.ToArray(), request.ContentType);
+    await db.SaveChangesAsync(ct);
+    return Results.Ok(cv);
 });
+
+app.MapGet("/api/cvs/{language}/file", async (string language, HttpResponse response, AppDbContext db) =>
+{
+    if (await db.Cvs.FindAsync(language) is not { File: { } file, ContentType: { } type })
+        return Results.NotFound();
+
+    response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(file, type == "text/plain" ? "text/plain; charset=utf-8" : type);
+});
+
+app.MapDelete("/api/cvs/{language}", async (string language, AppDbContext db) =>
+    await db.Cvs.Where(cv => cv.Language == language).ExecuteDeleteAsync() > 0 ? Results.NoContent() : Results.NotFound());
 
 app.MapGet("/api/profile", (AppDbContext db) => db.Profiles.SingleAsync());
 
@@ -123,6 +147,16 @@ app.MapPost("/api/search", (SearchSchedule schedule) =>
 });
 
 app.Run();
+
+static async Task<CvDocument> GetCvAsync(string language, AppDbContext db)
+{
+    if (await db.Cvs.FindAsync(language) is { } cv)
+        return cv;
+
+    cv = new CvDocument { Language = language };
+    db.Cvs.Add(cv);
+    return cv;
+}
 
 static async Task<IResult> SetAppliedAsync(int id, DateTimeOffset? appliedAt, AppDbContext db) =>
     await db.Jobs.Where(job => job.Id == id).ExecuteUpdateAsync(update => update

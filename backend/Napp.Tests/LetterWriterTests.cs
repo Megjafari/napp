@@ -53,6 +53,30 @@ public class LetterWriterTests : DatabaseTest
         Assert.Contains("gick inte", telegram.Calls.Single().Body.GetProperty("text").GetString());
     }
 
+    [Theory]
+    [InlineData("We are looking for a developer to join our team and work with C#.", "English CV")]
+    [InlineData("Vi söker en utvecklare som vill arbeta med C# och .NET.", "Svenskt CV")]
+    public async Task Uses_the_cv_in_the_language_of_the_ad(string description, string expected)
+    {
+        Db.Cvs.AddRange(new CvDocument { Language = "sv", Text = "Svenskt CV" }, new CvDocument { Language = "en", Text = "English CV" });
+        await SaveJob("1", requested: true, description);
+
+        await Write();
+
+        Assert.Equal(expected, (await Db.Jobs.SingleAsync()).Cv);
+    }
+
+    [Fact]
+    public async Task Uses_the_only_cv_whatever_the_language()
+    {
+        Db.Cvs.Add(new CvDocument { Language = "sv", Text = "Svenskt CV" });
+        await SaveJob("1", requested: true, "We are looking for a developer to join our team.");
+
+        await Write();
+
+        Assert.Equal("Svenskt CV", (await Db.Jobs.SingleAsync()).Cv);
+    }
+
     private AiClient Client => new(new HttpClient(ai), Options.Create(new AiOptions { BaseUrl = "http://ai", Model = "test" }));
 
     private Task Write() => new LetterWriter(
@@ -62,9 +86,10 @@ public class LetterWriterTests : DatabaseTest
         telegram.CreateClient(),
         NullLogger<LetterWriter>.Instance).WriteAsync(CancellationToken.None);
 
-    private async Task SaveJob(string id, bool requested)
+    private async Task SaveJob(string id, bool requested, string? description = null)
     {
         var job = CreateJob(id);
+        job.Description = description ?? job.Description;
         job.LetterRequestedAt = requested ? DateTimeOffset.UtcNow : null;
         Db.Jobs.Add(job);
         await Db.SaveChangesAsync();
