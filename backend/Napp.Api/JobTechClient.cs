@@ -12,16 +12,20 @@ public class JobTechClient(HttpClient http, IOptions<JobTechOptions> options)
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
     private static readonly TimeZoneInfo Stockholm = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
 
-    public async Task<List<Job>> GetJobsAsync(SearchFilter filter, CancellationToken ct)
+    public async Task<(List<Job> Jobs, bool IsComplete)> GetJobsAsync(SearchFilter filter, CancellationToken ct)
     {
-        var jobs = await GetJobsAsync(filter.Regions, remote: false, ct);
+        var (jobs, isComplete) = await GetJobsAsync(filter.Regions, remote: false, ct);
         if (filter.IncludeRemote && filter.Regions.Count > 0)
-            jobs.AddRange(await GetJobsAsync([], remote: true, ct));
+        {
+            var (remoteJobs, remoteIsComplete) = await GetJobsAsync([], remote: true, ct);
+            jobs.AddRange(remoteJobs);
+            isComplete &= remoteIsComplete;
+        }
 
-        return jobs.DistinctBy(job => job.ExternalId).ToList();
+        return (jobs.DistinctBy(job => job.ExternalId).ToList(), isComplete);
     }
 
-    private async Task<List<Job>> GetJobsAsync(List<string> regions, bool remote, CancellationToken ct)
+    private async Task<(List<Job>, bool)> GetJobsAsync(List<string> regions, bool remote, CancellationToken ct)
     {
         var jobs = new List<Job>();
 
@@ -31,10 +35,10 @@ public class JobTechClient(HttpClient http, IOptions<JobTechOptions> options)
             jobs.AddRange(response!.Hits.Select(ToJob));
 
             if (response.Hits.Count < PageSize)
-                break;
+                return (jobs, true);
         }
 
-        return jobs;
+        return (jobs, false);
     }
 
     private string BuildUrl(List<string> regions, bool remote, int offset)
